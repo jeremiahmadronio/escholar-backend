@@ -1,0 +1,101 @@
+package egov.scholarship.escholar.application.model;
+
+import egov.scholarship.escholar.auth.model.User;
+import egov.scholarship.escholar.scholarship.model.Scholarship;
+import egov.scholarship.escholar.student.model.StudentProfile;
+import jakarta.persistence.Column;
+import jakarta.persistence.Entity;
+import jakarta.persistence.FetchType;
+import jakarta.persistence.GeneratedValue;
+import jakarta.persistence.GenerationType;
+import jakarta.persistence.Id;
+import jakarta.persistence.Index;
+import jakarta.persistence.JoinColumn;
+import jakarta.persistence.ManyToOne;
+import jakarta.persistence.Table;
+import jakarta.persistence.UniqueConstraint;
+import lombok.AllArgsConstructor;
+import lombok.Getter;
+import lombok.NoArgsConstructor;
+import lombok.Setter;
+import org.hibernate.annotations.CreationTimestamp;
+import org.hibernate.annotations.UpdateTimestamp;
+
+import java.math.BigDecimal;
+import java.time.LocalDateTime;
+
+@Entity
+@Table(
+        name = "applications",
+        indexes = {
+                @Index(name = "idx_applications_student_id", columnList = "student_id"),
+                @Index(name = "idx_applications_scholarship_status", columnList = "scholarship_id, status"),
+                @Index(name = "idx_applications_reviewed_by", columnList = "reviewed_by")
+        },
+        uniqueConstraints = {
+                @UniqueConstraint(
+                        name = "uq_application_active",
+                        columnNames = {"scholarship_id", "student_id"}
+                )
+        }
+)
+@Getter
+@Setter
+@NoArgsConstructor
+@AllArgsConstructor
+public class Application {
+
+    @Id
+    @GeneratedValue(strategy = GenerationType.IDENTITY)
+    private Long id;
+
+    @ManyToOne(fetch = FetchType.LAZY, optional = false)
+    @JoinColumn(name = "scholarship_id", nullable = false)
+    private Scholarship scholarship;
+
+    @ManyToOne(fetch = FetchType.LAZY, optional = false)
+    @JoinColumn(name = "student_id", nullable = false)
+    private StudentProfile student;
+
+    @Column(nullable = false, length = 20)
+    private String status = "DRAFT";
+
+    @Column(name = "submitted_at")
+    private LocalDateTime submittedAt;
+
+    @Column(name = "student_gwa", precision = 4, scale = 2)
+    private BigDecimal studentGwa;
+
+    @Column(name = "extracted_gwa", precision = 4, scale = 2)
+    private BigDecimal extractedGwa;
+
+    @Column(name = "gwa_check_status", nullable = false, length = 20)
+    private String gwaCheckStatus = "PENDING_CHECK";
+
+    @Column(name = "gwa_check_notes", length = 255)
+    private String gwaCheckNotes;
+
+    @Column(name = "gwa_checked_at")
+    private LocalDateTime gwaCheckedAt;
+
+    @ManyToOne(fetch = FetchType.LAZY)
+    @JoinColumn(name = "reviewed_by")
+    private User reviewedBy;
+
+    @Column(name = "reviewed_at")
+    private LocalDateTime reviewedAt;
+
+    @Column(name = "review_remarks", columnDefinition = "TEXT")
+    private String reviewRemarks;
+
+    @Column(name = "created_at", nullable = false, updatable = false)
+    @CreationTimestamp
+    private LocalDateTime createdAt;
+
+    @Column(name = "updated_at", nullable = false)
+    @UpdateTimestamp
+    private LocalDateTime updatedAt;
+
+    @Column(name = "deleted_at")
+    private LocalDateTime deletedAt;
+}

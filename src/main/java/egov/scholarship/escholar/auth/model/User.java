@@ -1,0 +1,79 @@
+package egov.scholarship.escholar.auth.model;
+
+import egov.scholarship.escholar.shared.enums.DeleteStage;
+import egov.scholarship.escholar.shared.enums.Role;
+import egov.scholarship.escholar.shared.enums.Status;
+import jakarta.persistence.*;
+import lombok.Data;
+import org.hibernate.annotations.CreationTimestamp;
+import org.hibernate.annotations.UpdateTimestamp;
+
+import java.time.LocalDateTime;
+
+@Table(name = "users" , indexes = {
+        @Index(name = "idx_users_role",columnList = "role"),
+        @Index(name = "idx_users_status",columnList = "status"),
+        @Index(name = "idx_users_delete_stage",columnList = "delete_stage"),
+})
+@Entity
+@Data
+public class User {
+
+    @Id
+    @GeneratedValue(strategy = GenerationType.IDENTITY)
+    private Long id;
+
+    @Column(length = 50)
+    private String username;
+
+    @Column(nullable = false, length = 255)
+    private String email;
+
+    @Column(name = "recovery_email", length = 255)
+    private String recoveryEmail;
+
+    @Enumerated(EnumType.STRING)
+    @Column(nullable = false, length = 20)
+    private Role role;
+
+    @Enumerated(EnumType.STRING)
+    @Column(nullable = false, length = 20)
+    private Status status = Status.ACTIVE;
+
+    @Column(name = "status_remarks", length = 255)
+    private String statusRemarks;
+
+    @Column(name = "email_verified", nullable = false)
+    private Boolean emailVerified = false;
+
+    @Column(name = "created_at", nullable = false, updatable = false)
+    @CreationTimestamp
+    private LocalDateTime createdAt;
+
+    @Column(name = "updated_at", nullable = false)
+    @UpdateTimestamp
+    private LocalDateTime updatedAt;
+
+    @Column(name = "mfa_enabled")
+    private Boolean mfaEnabled;
+
+    @Column(name = "last_login_at")
+    private LocalDateTime lastLoginAt;
+
+    @Enumerated(EnumType.STRING)
+    @Column(name = "delete_stage", nullable = false, length = 20)
+    private DeleteStage deleteStage = DeleteStage.NONE;
+
+    @Column(name = "deleted_at")
+    private LocalDateTime deletedAt;
+
+    @Column(name = "purged_at")
+    private LocalDateTime purgedAt;
+
+
+
+
+
+
+
+}
