@@ -4,7 +4,10 @@ import egov.scholarship.escholar.shared.enums.DeleteStage;
 import egov.scholarship.escholar.shared.enums.Role;
 import egov.scholarship.escholar.shared.enums.Status;
 import jakarta.persistence.*;
-import lombok.Data;
+import lombok.AllArgsConstructor;
+import lombok.Getter;
+import lombok.NoArgsConstructor;
+import lombok.Setter;
 import org.hibernate.annotations.CreationTimestamp;
 import org.hibernate.annotations.UpdateTimestamp;
 
@@ -16,7 +19,10 @@ import java.time.LocalDateTime;
         @Index(name = "idx_users_delete_stage",columnList = "delete_stage"),
 })
 @Entity
-@Data
+@Getter
+@Setter
+@NoArgsConstructor
+@AllArgsConstructor
 public class User {
 
     @Id

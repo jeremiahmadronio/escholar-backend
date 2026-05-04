@@ -31,6 +31,7 @@ public class UserCredential {
     @Column(name = "password_hash", nullable = false, length = 255)
     private String passwordHash;
 
+    @Builder.Default
     @Column(name = "must_change_password", nullable = false)
     private Boolean mustChangePassword = false;
 
@@ -40,6 +41,7 @@ public class UserCredential {
     @Column(name = "password_changed_at")
     private LocalDateTime passwordChangedAt;
 
+    @Builder.Default
     @Column(name = "failed_login_attempts", nullable = false)
     private Integer failedLoginAttempts = 0;
 
