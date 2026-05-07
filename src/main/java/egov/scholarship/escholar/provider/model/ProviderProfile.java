@@ -2,7 +2,9 @@ package egov.scholarship.escholar.provider.model;
 
 import egov.scholarship.escholar.auth.model.User;
 import egov.scholarship.escholar.shared.enums.OrganizationType;
+import egov.scholarship.escholar.shared.security.AesStringConverter;
 import jakarta.persistence.Column;
+import jakarta.persistence.Convert;
 import jakarta.persistence.Entity;
 import jakarta.persistence.EnumType;
 import jakarta.persistence.Enumerated;
@@ -48,13 +50,16 @@ public class ProviderProfile {
     @Column(name = "parent_agency", length = 200)
     private String parentAgency;
 
-    @Column(name = "registration_no", length = 100)
+    @Convert(converter = AesStringConverter.class)
+    @Column(name = "registration_no", length = 255)
     private String registrationNo;
 
-    @Column(name = "tin", length = 30)
+    @Convert(converter = AesStringConverter.class)
+    @Column(name = "tin", length = 255)
     private String tin;
 
-    @Column(name = "street", length = 255)
+    @Convert(converter = AesStringConverter.class)
+    @Column(name = "street", length = 512)
     private String street;
 
     @Column(name = "barangay", length = 100)
@@ -84,7 +89,8 @@ public class ProviderProfile {
     @Column(name = "designation", length = 100)
     private String designation;
 
-    @Column(name = "contact_phone", length = 30)
+    @Convert(converter = AesStringConverter.class)
+    @Column(name = "contact_phone", length = 255)
     private String contactPhone;
 
     @Column(name = "logo_url", length = 255)

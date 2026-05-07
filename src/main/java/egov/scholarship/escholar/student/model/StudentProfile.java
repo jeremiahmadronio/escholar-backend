@@ -1,7 +1,10 @@
 package egov.scholarship.escholar.student.model;
 
 import egov.scholarship.escholar.auth.model.User;
+import egov.scholarship.escholar.shared.security.AesLocalDateConverter;
+import egov.scholarship.escholar.shared.security.AesStringConverter;
 import jakarta.persistence.Column;
+import jakarta.persistence.Convert;
 import jakarta.persistence.Entity;
 import jakarta.persistence.FetchType;
 import jakarta.persistence.Id;
@@ -46,13 +49,16 @@ public class StudentProfile {
     @Column(name = "last_name", nullable = false, length = 100)
     private String lastName;
 
-    @Column(name = "birthdate")
+    @Convert(converter = AesLocalDateConverter.class)
+    @Column(name = "birthdate", length = 255)
     private LocalDate birthdate;
 
-    @Column(name = "contact_no", length = 30)
+    @Convert(converter = AesStringConverter.class)
+    @Column(name = "contact_no", length = 255)
     private String contactNo;
 
-    @Column(name = "street", length = 255)
+    @Convert(converter = AesStringConverter.class)
+    @Column(name = "street", length = 512)
     private String street;
 
     @Column(name = "barangay", length = 100)

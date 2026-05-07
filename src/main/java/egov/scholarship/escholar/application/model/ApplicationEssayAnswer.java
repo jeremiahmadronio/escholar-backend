@@ -1,7 +1,9 @@
 package egov.scholarship.escholar.application.model;
 
 import egov.scholarship.escholar.scholarship.model.ScholarshipEssayPrompt;
+import egov.scholarship.escholar.shared.security.AesStringConverter;
 import jakarta.persistence.Column;
+import jakarta.persistence.Convert;
 import jakarta.persistence.Entity;
 import jakarta.persistence.FetchType;
 import jakarta.persistence.GeneratedValue;
@@ -52,6 +54,7 @@ public class ApplicationEssayAnswer {
     @JoinColumn(name = "prompt_id", nullable = false)
     private ScholarshipEssayPrompt prompt;
 
+    @Convert(converter = AesStringConverter.class)
     @Column(name = "answer_text", nullable = false, columnDefinition = "TEXT")
     private String answerText;
 

@@ -3,6 +3,7 @@ package egov.scholarship.escholar.auth.model;
 import egov.scholarship.escholar.shared.enums.DeleteStage;
 import egov.scholarship.escholar.shared.enums.Role;
 import egov.scholarship.escholar.shared.enums.Status;
+import egov.scholarship.escholar.shared.security.AesStringConverter;
 import jakarta.persistence.*;
 import lombok.AllArgsConstructor;
 import lombok.Getter;
@@ -35,7 +36,8 @@ public class User {
     @Column(nullable = false, length = 255)
     private String email;
 
-    @Column(name = "recovery_email", length = 255)
+    @Convert(converter = AesStringConverter.class)
+    @Column(name = "recovery_email", length = 512)
     private String recoveryEmail;
 
     @Enumerated(EnumType.STRING)

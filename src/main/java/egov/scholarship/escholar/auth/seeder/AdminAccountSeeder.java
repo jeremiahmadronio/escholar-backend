@@ -50,13 +50,17 @@ public class AdminAccountSeeder implements ApplicationRunner {
         }
 
         String normalizedEmail = adminEmail.trim().toLowerCase();
-        if (userRepository.existsByEmailIgnoreCase(normalizedEmail)) {
-            log.info("Root admin account already exists ({}), skipping seed.", normalizedEmail);
+        String normalizedUsername = adminUsername.trim();
+
+        if (userRepository.existsByRole(Role.ADMIN)
+                || userRepository.existsByEmailIgnoreCase(normalizedEmail)
+                || userRepository.existsByUsernameIgnoreCase(normalizedUsername)) {
+            log.info("System admin account already exists, skipping root admin seed.");
             return;
         }
 
         User admin = new User();
-        admin.setUsername(adminUsername.trim());
+        admin.setUsername(normalizedUsername);
         admin.setEmail(normalizedEmail);
         admin.setRole(Role.ADMIN);
         admin.setStatus(Status.ACTIVE);

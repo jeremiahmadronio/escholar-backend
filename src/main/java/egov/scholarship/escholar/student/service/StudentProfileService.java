@@ -1,0 +1,60 @@
+package egov.scholarship.escholar.student.service;
+
+import egov.scholarship.escholar.auth.model.User;
+import egov.scholarship.escholar.auth.repository.UserRepository;
+import egov.scholarship.escholar.shared.exception.ResourceNotFoundException;
+import egov.scholarship.escholar.student.dto.StudentProfileSetupRequest;
+import egov.scholarship.escholar.student.model.StudentProfile;
+import egov.scholarship.escholar.student.repository.StudentProfileRepository;
+import lombok.RequiredArgsConstructor;
+import org.springframework.stereotype.Service;
+import org.springframework.transaction.annotation.Transactional;
+
+@Service
+@RequiredArgsConstructor
+public class StudentProfileService {
+
+    private final UserRepository userRepository;
+    private final StudentProfileRepository studentProfileRepository;
+
+    @Transactional
+    public void completeProfileSetup(String email, StudentProfileSetupRequest request) {
+        User user = userRepository.findByEmailIgnoreCase(email)
+                .orElseThrow(() -> new ResourceNotFoundException("User not found"));
+
+        StudentProfile profile = studentProfileRepository.findById(user.getId())
+                .orElseGet(() -> {
+                    StudentProfile created = new StudentProfile();
+                    created.setUser(user);
+                    created.setFirstName("Student");
+                    created.setLastName("User");
+                    return created;
+                });
+
+        profile.setBirthdate(request.birthdate());
+        profile.setContactNo(request.contactNo().trim());
+        profile.setSchool(request.school().trim());
+        profile.setCourse(request.course().trim());
+        profile.setYearLevel(request.yearLevel().trim());
+        profile.setCity(request.city().trim());
+        profile.setProvince(request.province().trim());
+
+        if (request.gpa() != null) {
+            profile.setGpa(request.gpa());
+        }
+        if (request.street() != null && !request.street().isBlank()) {
+            profile.setStreet(request.street().trim());
+        }
+        if (request.barangay() != null && !request.barangay().isBlank()) {
+            profile.setBarangay(request.barangay().trim());
+        }
+        if (request.zipCode() != null && !request.zipCode().isBlank()) {
+            profile.setZipCode(request.zipCode().trim());
+        }
+        if (request.middleName() != null && !request.middleName().isBlank()) {
+            profile.setMiddleName(request.middleName().trim());
+        }
+
+        studentProfileRepository.save(profile);
+    }
+}
