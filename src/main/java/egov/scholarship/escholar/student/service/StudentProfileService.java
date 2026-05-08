@@ -2,6 +2,7 @@ package egov.scholarship.escholar.student.service;
 
 import egov.scholarship.escholar.auth.model.User;
 import egov.scholarship.escholar.auth.repository.UserRepository;
+import egov.scholarship.escholar.shared.enums.DeleteStage;
 import egov.scholarship.escholar.shared.exception.ResourceNotFoundException;
 import egov.scholarship.escholar.student.dto.StudentProfileSetupRequest;
 import egov.scholarship.escholar.student.model.StudentProfile;
@@ -19,7 +20,7 @@ public class StudentProfileService {
 
     @Transactional
     public void completeProfileSetup(String email, StudentProfileSetupRequest request) {
-        User user = userRepository.findByEmailIgnoreCase(email)
+        User user = userRepository.findByEmailIgnoreCaseAndDeleteStageNot(email, DeleteStage.HARD_DELETE)
                 .orElseThrow(() -> new ResourceNotFoundException("User not found"));
 
         StudentProfile profile = studentProfileRepository.findById(user.getId())

@@ -1,10 +1,12 @@
 package egov.scholarship.escholar.auth.service;
 
 import egov.scholarship.escholar.auth.dto.AuthResponse;
+import egov.scholarship.escholar.auth.dto.ForgotPasswordRequest;
 import egov.scholarship.escholar.auth.dto.GoogleAuthRequest;
 import egov.scholarship.escholar.auth.dto.LoginRequest;
 import egov.scholarship.escholar.auth.dto.MfaVerifyRequest;
 import egov.scholarship.escholar.auth.dto.RegisterStudentRequest;
+import egov.scholarship.escholar.auth.dto.ResetPasswordRequest;
 import egov.scholarship.escholar.auth.model.RefreshToken;
 import egov.scholarship.escholar.auth.model.User;
 import egov.scholarship.escholar.auth.model.UserCredential;
@@ -57,12 +59,21 @@ public class AuthService {
 
     private final RestClient restClient = RestClient.create();
 
+    @Transactional(readOnly = true)
+    public boolean isEmailAvailable(String email) {
+        if (email == null || email.isBlank()) {
+            return false;
+        }
+        String normalizedEmail = email.trim().toLowerCase();
+        return !userRepository.existsByEmailIgnoreCaseAndDeleteStageNot(normalizedEmail, DeleteStage.HARD_DELETE);
+    }
+
     @Transactional
     public AuthResponse registerStudent(RegisterStudentRequest request, HttpServletRequest httpRequest) {
         String normalizedEmail = request.email().trim().toLowerCase();
 
-        if (userRepository.existsByEmailIgnoreCase(normalizedEmail)) {
-            throw new ConflictException("An account with this email already exists.");
+        if (userRepository.existsByEmailIgnoreCaseAndDeleteStageNot(normalizedEmail, DeleteStage.HARD_DELETE)) {
+            throw new ConflictException("This email is already in use.");
         }
 
         User user = new User();
@@ -98,7 +109,7 @@ public class AuthService {
     public AuthResponse login(LoginRequest request, HttpServletRequest httpRequest) {
         String normalizedEmail = request.email().trim().toLowerCase();
 
-        User user = userRepository.findByEmailIgnoreCase(normalizedEmail)
+        User user = userRepository.findByEmailIgnoreCaseAndDeleteStageNot(normalizedEmail, DeleteStage.HARD_DELETE)
                 .orElseThrow(() -> new UnauthorizedException("Invalid email or password."));
 
         validateAccountActive(user);
@@ -127,7 +138,7 @@ public class AuthService {
     public AuthResponse verifyMfa(MfaVerifyRequest request, HttpServletRequest httpRequest) {
         String normalizedEmail = request.email().trim().toLowerCase();
 
-        User user = userRepository.findByEmailIgnoreCase(normalizedEmail)
+        User user = userRepository.findByEmailIgnoreCaseAndDeleteStageNot(normalizedEmail, DeleteStage.HARD_DELETE)
                 .orElseThrow(() -> new UnauthorizedException("Invalid account."));
 
         validateAccountActive(user);
@@ -182,8 +193,9 @@ public class AuthService {
 
         User user = userOauthAccountRepository
                 .findByProviderAndProviderUserId(OauthProvider.GOOGLE, providerUserId)
+                .filter(oauth -> oauth.getUser().getDeleteStage() != DeleteStage.HARD_DELETE)
                 .map(UserOauthAccount::getUser)
-                .orElseGet(() -> findOrCreateGoogleStudent(email, providerUserId, givenName, familyName, picture));
+                .orElseGet(() -> createGoogleStudent(email, providerUserId, givenName, familyName, picture));
 
         validateAccountActive(user);
 
@@ -196,6 +208,63 @@ public class AuthService {
 
         boolean profileCompleted = isStudentProfileCompleted(user.getId());
         return issueTokens(user, httpRequest, profileCompleted);
+    }
+
+    @Transactional(readOnly = true)
+    public void resendMfaCode(ForgotPasswordRequest request) {
+        String normalizedEmail = request.email().trim().toLowerCase();
+        User user = userRepository.findByEmailIgnoreCaseAndDeleteStageNot(normalizedEmail, DeleteStage.HARD_DELETE)
+                .orElseThrow(() -> new UnauthorizedException("Invalid account."));
+
+        validateAccountActive(user);
+
+        if (user.getRole() != Role.ADMIN && user.getRole() != Role.PROVIDER) {
+            throw new BadRequestException("MFA is only applicable to Admin and Provider accounts.");
+        }
+
+        emailMfaService.sendMfaCode(normalizedEmail);
+    }
+
+    @Transactional(readOnly = true)
+    public void requestPasswordReset(ForgotPasswordRequest request) {
+        String normalizedEmail = request.email().trim().toLowerCase();
+        User user = userRepository.findByEmailIgnoreCaseAndDeleteStageNot(normalizedEmail, DeleteStage.HARD_DELETE)
+                .orElseThrow(() -> new BadRequestException("No active account found with that email address."));
+
+        validateAccountActive(user);
+
+        if (userCredentialRepository.findById(user.getId()).isEmpty()) {
+            throw new BadRequestException("This account uses Google Sign-In and does not have a password.");
+        }
+
+        emailMfaService.sendPasswordResetCode(normalizedEmail);
+    }
+
+    public void verifyPasswordResetCode(MfaVerifyRequest request) {
+        emailMfaService.checkPasswordResetCode(request.email(), request.code());
+    }
+
+    @Transactional
+    public void resetPassword(ResetPasswordRequest request) {
+        String normalizedEmail = request.email().trim().toLowerCase();
+        emailMfaService.consumePasswordResetCode(normalizedEmail, request.code());
+
+        User user = userRepository.findByEmailIgnoreCaseAndDeleteStageNot(normalizedEmail, DeleteStage.HARD_DELETE)
+                .orElseThrow(() -> new BadRequestException("Account not found."));
+
+        validateAccountActive(user);
+
+        UserCredential credential = userCredentialRepository.findById(user.getId())
+                .orElseThrow(() -> new BadRequestException("Password credentials not found for this account."));
+
+        if (passwordEncoder.matches(request.newPassword(), credential.getPasswordHash())) {
+            throw new BadRequestException("New password must be different from your current password.");
+        }
+
+        credential.setPasswordHash(passwordEncoder.encode(request.newPassword()));
+        credential.setPasswordChangedAt(LocalDateTime.now());
+        credential.setMustChangePassword(false);
+        userCredentialRepository.save(credential);
     }
 
     @Transactional
@@ -212,7 +281,7 @@ public class AuthService {
 
     @Transactional(readOnly = true)
     public AuthResponse getCurrentUser(String email) {
-        User user = userRepository.findByEmailIgnoreCase(email)
+        User user = userRepository.findByEmailIgnoreCaseAndDeleteStageNot(email, DeleteStage.HARD_DELETE)
                 .orElseThrow(() -> new UnauthorizedException("User not found."));
 
         boolean profileCompleted = user.getRole() != Role.STUDENT || isStudentProfileCompleted(user.getId());
@@ -233,44 +302,50 @@ public class AuthService {
                 .orElse(false);
     }
 
-    private User findOrCreateGoogleStudent(
+    private User createGoogleStudent(
             String email,
             String providerUserId,
             String firstName,
             String lastName,
             String photoUrl
     ) {
-        User user = userRepository.findByEmailIgnoreCase(email).orElseGet(() -> {
-            User newUser = new User();
-            newUser.setEmail(email);
-            newUser.setRole(Role.STUDENT);
-            newUser.setStatus(Status.ACTIVE);
-            newUser.setEmailVerified(true);
-            newUser.setDeleteStage(DeleteStage.NONE);
-            User saved = userRepository.save(newUser);
-
-            StudentProfile profile = new StudentProfile();
-            profile.setUser(saved);
-            profile.setFirstName(firstName.isBlank() ? "Student" : firstName);
-            profile.setLastName(lastName.isBlank() ? "User" : lastName);
-            profile.setPhotoUrl(photoUrl);
-            studentProfileRepository.save(profile);
-
-            return saved;
-        });
-
-        if (user.getRole() != Role.STUDENT) {
-            throw new ForbiddenException("Google Sign-In is only available for Student accounts.");
+        // Block if email is already used by any active or soft-deleted account (allowed only if HARD_DELETE)
+        if (userRepository.existsByEmailIgnoreCaseAndDeleteStageNot(email, DeleteStage.HARD_DELETE)) {
+            throw new ConflictException(
+                    "This email is already registered with an existing account. Please sign in with your email and password."
+            );
         }
 
-        UserOauthAccount oauthAccount = UserOauthAccount.builder()
-                .user(user)
-                .provider(OauthProvider.GOOGLE)
-                .providerUserId(providerUserId)
-                .build();
+        User newUser = new User();
+        newUser.setEmail(email);
+        newUser.setRole(Role.STUDENT);
+        newUser.setStatus(Status.ACTIVE);
+        newUser.setEmailVerified(true);
+        newUser.setDeleteStage(DeleteStage.NONE);
+        User saved = userRepository.save(newUser);
+
+        StudentProfile profile = new StudentProfile();
+        profile.setUser(saved);
+        profile.setFirstName(firstName.isBlank() ? "Student" : firstName);
+        profile.setLastName(lastName.isBlank() ? "User" : lastName);
+        profile.setPhotoUrl(photoUrl);
+        studentProfileRepository.save(profile);
+
+        // Reuse existing OAuth row if previous linked user was HARD_DELETE, otherwise create new
+        UserOauthAccount oauthAccount = userOauthAccountRepository
+                .findByProviderAndProviderUserId(OauthProvider.GOOGLE, providerUserId)
+                .map(existing -> {
+                    existing.setUser(saved);
+                    return existing;
+                })
+                .orElseGet(() -> UserOauthAccount.builder()
+                        .user(saved)
+                        .provider(OauthProvider.GOOGLE)
+                        .providerUserId(providerUserId)
+                        .build());
         userOauthAccountRepository.save(oauthAccount);
 
-        return user;
+        return saved;
     }
 
     private AuthResponse issueTokens(User user, HttpServletRequest httpRequest, boolean profileCompleted) {

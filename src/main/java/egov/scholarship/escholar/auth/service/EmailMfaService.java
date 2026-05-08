@@ -22,6 +22,7 @@ public class EmailMfaService {
     private final AsyncMailService asyncMailService;
 
     private final Map<String, OtpRecord> otpStore = new ConcurrentHashMap<>();
+    private final Map<String, OtpRecord> resetOtpStore = new ConcurrentHashMap<>();
 
     public void sendMfaCode(String recipientEmail) {
         String normalizedEmail = recipientEmail.trim().toLowerCase();
@@ -37,21 +38,48 @@ public class EmailMfaService {
     }
 
     public void verifyMfaCode(String email, String code) {
+        verifyFromStore(otpStore, email, code, true);
+    }
+
+    public void sendPasswordResetCode(String recipientEmail) {
+        String normalizedEmail = recipientEmail.trim().toLowerCase();
+        String code = String.format("%06d", RANDOM.nextInt(1_000_000));
+        resetOtpStore.put(normalizedEmail, new OtpRecord(code, Instant.now().plusSeconds(OTP_TTL_SECONDS)));
+
+        asyncMailService.sendTextEmail(
+                normalizedEmail,
+                "eScholar Password Reset Code",
+                "Your eScholar password reset verification code is: " + code + "\n\n" +
+                        "This code will expire in 5 minutes. If you did not request a password reset, please ignore this email."
+        );
+    }
+
+    public void checkPasswordResetCode(String email, String code) {
+        verifyFromStore(resetOtpStore, email, code, false);
+    }
+
+    public void consumePasswordResetCode(String email, String code) {
+        verifyFromStore(resetOtpStore, email, code, true);
+    }
+
+    private void verifyFromStore(Map<String, OtpRecord> store, String email, String code, boolean consume) {
         String normalizedEmail = email.trim().toLowerCase();
-        OtpRecord record = otpStore.get(normalizedEmail);
+        OtpRecord record = store.get(normalizedEmail);
 
         if (record == null) {
-            throw new UnauthorizedException("No active verification code found. Please sign in again.");
+            throw new UnauthorizedException("No active verification code found. Please request a new code.");
         }
         if (Instant.now().isAfter(record.expiresAt())) {
-            otpStore.remove(normalizedEmail);
-            throw new UnauthorizedException("Verification code has expired. Please sign in again.");
+            store.remove(normalizedEmail);
+            throw new UnauthorizedException("Verification code has expired. Please request a new code.");
         }
         if (!record.code().equals(code.trim())) {
-            throw new UnauthorizedException("Invalid verification code.");
+            throw new UnauthorizedException("Invalid verification code. Please try again.");
         }
 
-        otpStore.remove(normalizedEmail);
+        if (consume) {
+            store.remove(normalizedEmail);
+        }
     }
 
     private record OtpRecord(String code, Instant expiresAt) {
