@@ -1,19 +1,24 @@
 package egov.scholarship.escholar.provider.controller;
 
+import egov.scholarship.escholar.provider.dto.AccountStatusRemarksRequest;
 import egov.scholarship.escholar.provider.dto.CreateProviderRequest;
+import egov.scholarship.escholar.provider.dto.LockProviderRequest;
 import egov.scholarship.escholar.provider.dto.ProviderResponse;
 import egov.scholarship.escholar.provider.dto.ProviderResponse.ProviderDocumentResponse;
+import egov.scholarship.escholar.provider.dto.ProviderSummaryResponse;
 import egov.scholarship.escholar.provider.dto.UpdateProviderRequest;
 import egov.scholarship.escholar.provider.service.ProviderService;
 import egov.scholarship.escholar.provider.service.ProviderService.DocumentDownload;
 import egov.scholarship.escholar.provider.service.ProviderService.LogoDownload;
 import egov.scholarship.escholar.shared.dto.ApiResponse;
 import egov.scholarship.escholar.shared.enums.DocType;
+import jakarta.servlet.http.HttpServletRequest;
 import jakarta.validation.Valid;
 import lombok.RequiredArgsConstructor;
 import org.springframework.core.io.Resource;
 import org.springframework.data.domain.Page;
 import org.springframework.data.domain.Pageable;
+import org.springframework.data.domain.Sort;
 import org.springframework.data.web.PageableDefault;
 import org.springframework.format.annotation.DateTimeFormat;
 import org.springframework.http.HttpHeaders;
@@ -24,6 +29,7 @@ import org.springframework.security.access.prepost.PreAuthorize;
 import org.springframework.security.core.Authentication;
 import org.springframework.web.bind.annotation.DeleteMapping;
 import org.springframework.web.bind.annotation.GetMapping;
+import org.springframework.web.bind.annotation.PatchMapping;
 import org.springframework.web.bind.annotation.PathVariable;
 import org.springframework.web.bind.annotation.PostMapping;
 import org.springframework.web.bind.annotation.PutMapping;
@@ -46,9 +52,10 @@ public class ProviderController {
     @PreAuthorize("hasRole('ADMIN')")
     public ResponseEntity<ApiResponse<ProviderResponse>> createProvider(
             @Valid @RequestBody CreateProviderRequest request,
-            Authentication authentication
+            Authentication authentication,
+            HttpServletRequest httpRequest
     ) {
-        ProviderResponse response = providerService.createProvider(request, authentication);
+        ProviderResponse response = providerService.createProvider(request, authentication, httpRequest);
         return ResponseEntity.status(HttpStatus.CREATED)
                 .body(ApiResponse.ok("Provider account created successfully.", response));
     }
@@ -59,6 +66,16 @@ public class ProviderController {
             @PageableDefault(size = 20) Pageable pageable
     ) {
         return ResponseEntity.ok(ApiResponse.ok(providerService.listProviders(pageable)));
+    }
+
+    @GetMapping("/table")
+    @PreAuthorize("hasRole('ADMIN')")
+    public ResponseEntity<ApiResponse<Page<ProviderSummaryResponse>>> listProviderTable(
+            @RequestParam(value = "search", required = false) String search,
+            @RequestParam(value = "status", required = false) String status,
+            @PageableDefault(size = 6, sort = "createdAt", direction = Sort.Direction.DESC) Pageable pageable
+    ) {
+        return ResponseEntity.ok(ApiResponse.ok(providerService.listProviderTable(search, status, pageable)));
     }
 
     @GetMapping("/{providerId}")
@@ -75,10 +92,71 @@ public class ProviderController {
     public ResponseEntity<ApiResponse<ProviderResponse>> updateProvider(
             @PathVariable Long providerId,
             @Valid @RequestBody UpdateProviderRequest request,
-            Authentication authentication
+            Authentication authentication,
+            HttpServletRequest httpRequest
     ) {
-        ProviderResponse response = providerService.updateProvider(providerId, request, authentication);
+        ProviderResponse response = providerService.updateProvider(providerId, request, authentication, httpRequest);
         return ResponseEntity.ok(ApiResponse.ok("Provider account updated successfully.", response));
+    }
+
+    @PatchMapping("/{providerId}/lock")
+    @PreAuthorize("hasRole('ADMIN')")
+    public ResponseEntity<ApiResponse<ProviderResponse>> lockProvider(
+            @PathVariable Long providerId,
+            @Valid @RequestBody(required = false) LockProviderRequest request,
+            Authentication authentication,
+            HttpServletRequest httpRequest
+    ) {
+        ProviderResponse response = providerService.lockProvider(providerId, request, authentication, httpRequest);
+        return ResponseEntity.ok(ApiResponse.ok("Provider account locked.", response));
+    }
+
+    @PatchMapping("/{providerId}/archive")
+    @PreAuthorize("hasRole('ADMIN')")
+    public ResponseEntity<ApiResponse<ProviderResponse>> archiveProvider(
+            @PathVariable Long providerId,
+            @Valid @RequestBody(required = false) AccountStatusRemarksRequest request,
+            Authentication authentication,
+            HttpServletRequest httpRequest
+    ) {
+        ProviderResponse response = providerService.archiveProvider(providerId, request, authentication, httpRequest);
+        return ResponseEntity.ok(ApiResponse.ok("Provider account archived.", response));
+    }
+
+    @DeleteMapping("/{providerId}/temporary")
+    @PreAuthorize("hasRole('ADMIN')")
+    public ResponseEntity<ApiResponse<ProviderResponse>> temporaryDeleteProvider(
+            @PathVariable Long providerId,
+            @Valid @RequestBody(required = false) AccountStatusRemarksRequest request,
+            Authentication authentication,
+            HttpServletRequest httpRequest
+    ) {
+        ProviderResponse response = providerService.temporaryDeleteProvider(providerId, request, authentication, httpRequest);
+        return ResponseEntity.ok(ApiResponse.ok("Provider account temporarily deleted.", response));
+    }
+
+    @DeleteMapping("/{providerId}/permanent")
+    @PreAuthorize("hasRole('ADMIN')")
+    public ResponseEntity<ApiResponse<ProviderResponse>> permanentDeleteProvider(
+            @PathVariable Long providerId,
+            @Valid @RequestBody(required = false) AccountStatusRemarksRequest request,
+            Authentication authentication,
+            HttpServletRequest httpRequest
+    ) {
+        ProviderResponse response = providerService.permanentDeleteProvider(providerId, request, authentication, httpRequest);
+        return ResponseEntity.ok(ApiResponse.ok("Provider account permanently deleted.", response));
+    }
+
+    @PatchMapping("/{providerId}/restore")
+    @PreAuthorize("hasRole('ADMIN')")
+    public ResponseEntity<ApiResponse<ProviderResponse>> restoreProvider(
+            @PathVariable Long providerId,
+            @Valid @RequestBody(required = false) AccountStatusRemarksRequest request,
+            Authentication authentication,
+            HttpServletRequest httpRequest
+    ) {
+        ProviderResponse response = providerService.restoreProvider(providerId, request, authentication, httpRequest);
+        return ResponseEntity.ok(ApiResponse.ok("Provider account restored.", response));
     }
 
     @PostMapping(value = "/{providerId}/documents", consumes = MediaType.MULTIPART_FORM_DATA_VALUE)

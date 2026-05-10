@@ -4,22 +4,28 @@ import egov.scholarship.escholar.auth.model.User;
 import egov.scholarship.escholar.auth.model.UserCredential;
 import egov.scholarship.escholar.auth.repository.UserCredentialRepository;
 import egov.scholarship.escholar.auth.repository.UserRepository;
+import egov.scholarship.escholar.provider.dto.AccountStatusRemarksRequest;
 import egov.scholarship.escholar.provider.dto.CreateProviderRequest;
+import egov.scholarship.escholar.provider.dto.LockProviderRequest;
 import egov.scholarship.escholar.provider.dto.ProviderResponse;
 import egov.scholarship.escholar.provider.dto.ProviderResponse.ProviderDocumentResponse;
+import egov.scholarship.escholar.provider.dto.ProviderSummaryResponse;
 import egov.scholarship.escholar.provider.dto.UpdateProviderRequest;
 import egov.scholarship.escholar.provider.model.ProviderDocument;
 import egov.scholarship.escholar.provider.model.ProviderProfile;
 import egov.scholarship.escholar.provider.repository.ProviderDocumentRepository;
 import egov.scholarship.escholar.provider.repository.ProviderProfileRepository;
+import egov.scholarship.escholar.shared.audit.service.AuditLogService;
 import egov.scholarship.escholar.shared.enums.DeleteStage;
 import egov.scholarship.escholar.shared.enums.DocType;
 import egov.scholarship.escholar.shared.enums.Role;
 import egov.scholarship.escholar.shared.enums.Status;
+import egov.scholarship.escholar.shared.exception.BadRequestException;
 import egov.scholarship.escholar.shared.exception.ConflictException;
 import egov.scholarship.escholar.shared.exception.ForbiddenException;
 import egov.scholarship.escholar.shared.exception.ResourceNotFoundException;
 import egov.scholarship.escholar.shared.storage.FileStorageService;
+import jakarta.servlet.http.HttpServletRequest;
 import lombok.RequiredArgsConstructor;
 import org.springframework.core.io.Resource;
 import org.springframework.data.domain.Page;
@@ -34,6 +40,7 @@ import org.springframework.web.multipart.MultipartFile;
 import java.time.LocalDate;
 import java.time.LocalDateTime;
 import java.util.Collections;
+import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
 import java.util.stream.Collectors;
@@ -42,15 +49,22 @@ import java.util.stream.Collectors;
 @RequiredArgsConstructor
 public class ProviderService {
 
+    private static final String ENTITY_PROVIDER = "PROVIDER";
+
     private final UserRepository userRepository;
     private final UserCredentialRepository userCredentialRepository;
     private final ProviderProfileRepository providerProfileRepository;
     private final ProviderDocumentRepository providerDocumentRepository;
     private final PasswordEncoder passwordEncoder;
     private final FileStorageService fileStorageService;
+    private final AuditLogService auditLogService;
 
     @Transactional
-    public ProviderResponse createProvider(CreateProviderRequest request, Authentication authentication) {
+    public ProviderResponse createProvider(
+            CreateProviderRequest request,
+            Authentication authentication,
+            HttpServletRequest httpRequest
+    ) {
         String normalizedEmail = request.email().trim().toLowerCase();
 
         if (userRepository.existsByEmailIgnoreCaseAndDeleteStageNot(normalizedEmail, DeleteStage.HARD_DELETE)) {
@@ -79,24 +93,39 @@ public class ProviderService {
 
         ProviderProfile profile = new ProviderProfile();
         profile.setUser(savedUser);
-        profile.setOrganizationName(request.organizationName().trim());
-        profile.setOrganizationType(request.organizationType());
-        profile.setParentAgency(trimToNull(request.parentAgency()));
-        profile.setRegistrationNo(trimToNull(request.registrationNo()));
-        profile.setTin(trimToNull(request.tin()));
-        profile.setStreet(trimToNull(request.street()));
-        profile.setBarangay(trimToNull(request.barangay()));
-        profile.setCity(trimToNull(request.city()));
-        profile.setProvince(trimToNull(request.province()));
-        profile.setZipCode(trimToNull(request.zipCode()));
-        profile.setPsgcCode(trimToNull(request.psgcCode()));
-        profile.setWebsite(trimToNull(request.website()));
-        profile.setDescription(trimToNull(request.description()));
-        profile.setRepresentativeName(request.representativeName().trim());
-        profile.setDesignation(trimToNull(request.designation()));
-        profile.setContactPhone(trimToNull(request.contactPhone()));
+        applyProfileFields(
+                profile,
+                request.organizationName(),
+                request.organizationType(),
+                request.parentAgency(),
+                request.registrationNo(),
+                request.tin(),
+                request.street(),
+                request.barangay(),
+                request.city(),
+                request.province(),
+                request.zipCode(),
+                request.psgcCode(),
+                request.website(),
+                request.description(),
+                request.representativeName(),
+                request.designation(),
+                request.contactPhone()
+        );
 
         ProviderProfile savedProfile = providerProfileRepository.save(profile);
+
+        auditLogService.log(
+                creator,
+                "CREATE_PROVIDER",
+                ENTITY_PROVIDER,
+                savedUser.getId(),
+                null,
+                snapshotProvider(savedUser, savedProfile),
+                "Provider account created",
+                httpRequest
+        );
+
         return toResponse(savedProfile, Collections.emptyList());
     }
 
@@ -104,14 +133,18 @@ public class ProviderService {
     public ProviderResponse updateProvider(
             Long providerId,
             UpdateProviderRequest request,
-            Authentication authentication
+            Authentication authentication,
+            HttpServletRequest httpRequest
     ) {
         ProviderProfile profile = providerProfileRepository.findByUserIdWithUser(providerId, DeleteStage.HARD_DELETE)
                 .orElseThrow(() -> new ResourceNotFoundException("Provider not found"));
 
         enforceProviderAccess(profile, authentication);
-
+        User actor = resolveCurrentUser(authentication);
         User user = profile.getUser();
+
+        Map<String, Object> oldValues = snapshotProvider(user, profile);
+
         if (request.email() != null && !request.email().isBlank()) {
             String normalizedEmail = request.email().trim().toLowerCase();
             if (!normalizedEmail.equalsIgnoreCase(user.getEmail())) {
@@ -123,24 +156,39 @@ public class ProviderService {
             }
         }
 
-        profile.setOrganizationName(request.organizationName().trim());
-        profile.setOrganizationType(request.organizationType());
-        profile.setParentAgency(trimToNull(request.parentAgency()));
-        profile.setRegistrationNo(trimToNull(request.registrationNo()));
-        profile.setTin(trimToNull(request.tin()));
-        profile.setStreet(trimToNull(request.street()));
-        profile.setBarangay(trimToNull(request.barangay()));
-        profile.setCity(trimToNull(request.city()));
-        profile.setProvince(trimToNull(request.province()));
-        profile.setZipCode(trimToNull(request.zipCode()));
-        profile.setPsgcCode(trimToNull(request.psgcCode()));
-        profile.setWebsite(trimToNull(request.website()));
-        profile.setDescription(trimToNull(request.description()));
-        profile.setRepresentativeName(request.representativeName().trim());
-        profile.setDesignation(trimToNull(request.designation()));
-        profile.setContactPhone(trimToNull(request.contactPhone()));
+        applyProfileFields(
+                profile,
+                request.organizationName(),
+                request.organizationType(),
+                request.parentAgency(),
+                request.registrationNo(),
+                request.tin(),
+                request.street(),
+                request.barangay(),
+                request.city(),
+                request.province(),
+                request.zipCode(),
+                request.psgcCode(),
+                request.website(),
+                request.description(),
+                request.representativeName(),
+                request.designation(),
+                request.contactPhone()
+        );
 
         ProviderProfile savedProfile = providerProfileRepository.save(profile);
+
+        auditLogService.log(
+                actor,
+                "UPDATE_PROVIDER",
+                ENTITY_PROVIDER,
+                providerId,
+                oldValues,
+                snapshotProvider(user, savedProfile),
+                "Provider account updated",
+                httpRequest
+        );
+
         List<ProviderDocumentResponse> documents = providerDocumentRepository
                 .findAllActiveByProviderId(providerId)
                 .stream()
@@ -148,6 +196,252 @@ public class ProviderService {
                 .toList();
 
         return toResponse(savedProfile, documents);
+    }
+
+    @Transactional
+    public ProviderResponse lockProvider(
+            Long providerId,
+            LockProviderRequest request,
+            Authentication authentication,
+            HttpServletRequest httpRequest
+    ) {
+        ProviderProfile profile = providerProfileRepository.findByUserIdWithUser(providerId, DeleteStage.HARD_DELETE)
+                .orElseThrow(() -> new ResourceNotFoundException("Provider not found"));
+
+        User actor = resolveCurrentUser(authentication);
+        User user = profile.getUser();
+        UserCredential credential = userCredentialRepository.findById(providerId).orElse(null);
+
+        LocalDateTime previousLockUntil = credential != null ? credential.getLockedUntil() : null;
+        Map<String, Object> oldValues = new LinkedHashMap<>();
+        oldValues.put("status", user.getStatus().name());
+        oldValues.put("statusRemarks", user.getStatusRemarks());
+        oldValues.put("lockedUntil", previousLockUntil);
+
+        String remarks = request != null ? trimToNull(request.remarks()) : null;
+        LocalDateTime lockUntil = request != null ? request.lockUntil() : null;
+
+        user.setStatus(Status.LOCK);
+        user.setStatusRemarks(remarks);
+        userRepository.save(user);
+
+        if (credential != null) {
+            credential.setLockedUntil(lockUntil);
+            userCredentialRepository.save(credential);
+        }
+
+        Map<String, Object> newValues = new LinkedHashMap<>();
+        newValues.put("status", user.getStatus().name());
+        newValues.put("statusRemarks", user.getStatusRemarks());
+        newValues.put("lockedUntil", lockUntil);
+
+        auditLogService.log(
+                actor,
+                "LOCK_PROVIDER",
+                ENTITY_PROVIDER,
+                providerId,
+                oldValues,
+                newValues,
+                remarks != null ? remarks : "Provider account locked",
+                httpRequest
+        );
+
+        return toResponseWithDocuments(profile);
+    }
+
+    @Transactional
+    public ProviderResponse archiveProvider(
+            Long providerId,
+            AccountStatusRemarksRequest request,
+            Authentication authentication,
+            HttpServletRequest httpRequest
+    ) {
+        ProviderProfile profile = providerProfileRepository.findByUserIdWithUser(providerId, DeleteStage.HARD_DELETE)
+                .orElseThrow(() -> new ResourceNotFoundException("Provider not found"));
+
+        User actor = resolveCurrentUser(authentication);
+        User user = profile.getUser();
+
+        Map<String, Object> oldValues = new LinkedHashMap<>();
+        oldValues.put("status", user.getStatus().name());
+        oldValues.put("statusRemarks", user.getStatusRemarks());
+
+        String remarks = request != null ? trimToNull(request.remarks()) : null;
+        user.setStatus(Status.ARCHIVE);
+        user.setStatusRemarks(remarks);
+        userRepository.save(user);
+
+        Map<String, Object> newValues = new LinkedHashMap<>();
+        newValues.put("status", user.getStatus().name());
+        newValues.put("statusRemarks", user.getStatusRemarks());
+
+        auditLogService.log(
+                actor,
+                "ARCHIVE_PROVIDER",
+                ENTITY_PROVIDER,
+                providerId,
+                oldValues,
+                newValues,
+                remarks != null ? remarks : "Provider account archived",
+                httpRequest
+        );
+
+        return toResponseWithDocuments(profile);
+    }
+
+    @Transactional
+    public ProviderResponse temporaryDeleteProvider(
+            Long providerId,
+            AccountStatusRemarksRequest request,
+            Authentication authentication,
+            HttpServletRequest httpRequest
+    ) {
+        ProviderProfile profile = providerProfileRepository.findByUserIdWithUser(providerId, DeleteStage.HARD_DELETE)
+                .orElseThrow(() -> new ResourceNotFoundException("Provider not found"));
+
+        User user = profile.getUser();
+        if (user.getDeleteStage() == DeleteStage.SOFT_DELETE) {
+            throw new BadRequestException("Provider account is already temporarily deleted.");
+        }
+
+        User actor = resolveCurrentUser(authentication);
+        Map<String, Object> oldValues = new LinkedHashMap<>();
+        oldValues.put("status", user.getStatus().name());
+        oldValues.put("deleteStage", user.getDeleteStage().name());
+        oldValues.put("deletedAt", user.getDeletedAt());
+
+        String remarks = request != null ? trimToNull(request.remarks()) : null;
+        user.setDeleteStage(DeleteStage.SOFT_DELETE);
+        user.setDeletedAt(LocalDateTime.now());
+        user.setStatus(Status.INACTIVE);
+        user.setStatusRemarks(remarks);
+        userRepository.save(user);
+
+        Map<String, Object> newValues = new LinkedHashMap<>();
+        newValues.put("status", user.getStatus().name());
+        newValues.put("deleteStage", user.getDeleteStage().name());
+        newValues.put("deletedAt", user.getDeletedAt());
+
+        auditLogService.log(
+                actor,
+                "TEMP_DELETE_PROVIDER",
+                ENTITY_PROVIDER,
+                providerId,
+                oldValues,
+                newValues,
+                remarks != null ? remarks : "Provider account temporarily deleted",
+                httpRequest
+        );
+
+        return toResponseWithDocuments(profile);
+    }
+
+    @Transactional
+    public ProviderResponse permanentDeleteProvider(
+            Long providerId,
+            AccountStatusRemarksRequest request,
+            Authentication authentication,
+            HttpServletRequest httpRequest
+    ) {
+        ProviderProfile profile = providerProfileRepository.findByUserIdWithUser(providerId, DeleteStage.HARD_DELETE)
+                .orElseThrow(() -> new ResourceNotFoundException("Provider not found"));
+
+        User actor = resolveCurrentUser(authentication);
+        User user = profile.getUser();
+
+        Map<String, Object> oldValues = new LinkedHashMap<>();
+        oldValues.put("status", user.getStatus().name());
+        oldValues.put("deleteStage", user.getDeleteStage().name());
+        oldValues.put("deletedAt", user.getDeletedAt());
+        oldValues.put("purgedAt", user.getPurgedAt());
+
+        LocalDateTime now = LocalDateTime.now();
+        String remarks = request != null ? trimToNull(request.remarks()) : null;
+
+        user.setDeleteStage(DeleteStage.HARD_DELETE);
+        if (user.getDeletedAt() == null) {
+            user.setDeletedAt(now);
+        }
+        user.setPurgedAt(now);
+        user.setStatus(Status.INACTIVE);
+        user.setStatusRemarks(remarks);
+        userRepository.save(user);
+
+        Map<String, Object> newValues = new LinkedHashMap<>();
+        newValues.put("status", user.getStatus().name());
+        newValues.put("deleteStage", user.getDeleteStage().name());
+        newValues.put("deletedAt", user.getDeletedAt());
+        newValues.put("purgedAt", user.getPurgedAt());
+
+        auditLogService.log(
+                actor,
+                "PERMANENT_DELETE_PROVIDER",
+                ENTITY_PROVIDER,
+                providerId,
+                oldValues,
+                newValues,
+                remarks != null ? remarks : "Provider account permanently deleted",
+                httpRequest
+        );
+
+        return toResponseWithDocuments(profile);
+    }
+
+    @Transactional
+    public ProviderResponse restoreProvider(
+            Long providerId,
+            AccountStatusRemarksRequest request,
+            Authentication authentication,
+            HttpServletRequest httpRequest
+    ) {
+        ProviderProfile profile = providerProfileRepository.findByUserIdWithUserAnyStage(providerId)
+                .orElseThrow(() -> new ResourceNotFoundException("Provider not found"));
+
+        User user = profile.getUser();
+        if (user.getDeleteStage() == DeleteStage.HARD_DELETE) {
+            throw new BadRequestException("Permanently deleted provider accounts cannot be restored.");
+        }
+
+        User actor = resolveCurrentUser(authentication);
+        UserCredential credential = userCredentialRepository.findById(providerId).orElse(null);
+
+        Map<String, Object> oldValues = new LinkedHashMap<>();
+        oldValues.put("status", user.getStatus().name());
+        oldValues.put("deleteStage", user.getDeleteStage().name());
+        oldValues.put("deletedAt", user.getDeletedAt());
+        oldValues.put("lockedUntil", credential != null ? credential.getLockedUntil() : null);
+
+        String remarks = request != null ? trimToNull(request.remarks()) : null;
+        user.setStatus(Status.ACTIVE);
+        user.setDeleteStage(DeleteStage.NONE);
+        user.setDeletedAt(null);
+        user.setStatusRemarks(remarks);
+        userRepository.save(user);
+
+        if (credential != null) {
+            credential.setLockedUntil(null);
+            credential.setFailedLoginAttempts(0);
+            userCredentialRepository.save(credential);
+        }
+
+        Map<String, Object> newValues = new LinkedHashMap<>();
+        newValues.put("status", user.getStatus().name());
+        newValues.put("deleteStage", user.getDeleteStage().name());
+        newValues.put("deletedAt", null);
+        newValues.put("lockedUntil", null);
+
+        auditLogService.log(
+                actor,
+                "RESTORE_PROVIDER",
+                ENTITY_PROVIDER,
+                providerId,
+                oldValues,
+                newValues,
+                remarks != null ? remarks : "Provider account restored",
+                httpRequest
+        );
+
+        return toResponseWithDocuments(profile);
     }
 
     @Transactional(readOnly = true)
@@ -185,6 +479,46 @@ public class ProviderService {
                 profile,
                 docsByProviderId.getOrDefault(profile.getUserId(), Collections.emptyList())
         ));
+    }
+
+    @Transactional(readOnly = true)
+    public Page<ProviderSummaryResponse> listProviderTable(
+            String search,
+            String statusFilter,
+            Pageable pageable
+    ) {
+        String searchPattern = (search != null && !search.isBlank())
+                ? "%" + search.trim().toLowerCase() + "%"
+                : null;
+
+        boolean filterByStatus = false;
+        List<Status> statuses = List.of(Status.ACTIVE);
+
+        if (statusFilter != null && !statusFilter.isBlank() && !"ALL".equalsIgnoreCase(statusFilter.trim())) {
+            String normalized = statusFilter.trim().toUpperCase();
+            if ("ACTIVE".equals(normalized)) {
+                filterByStatus = true;
+                statuses = List.of(Status.ACTIVE);
+            } else if ("DISABLED".equals(normalized)) {
+                filterByStatus = true;
+                statuses = List.of(Status.INACTIVE, Status.LOCK, Status.ARCHIVE);
+            } else {
+                try {
+                    statuses = List.of(Status.valueOf(normalized));
+                    filterByStatus = true;
+                } catch (IllegalArgumentException ex) {
+                    throw new BadRequestException("Invalid status filter: " + statusFilter);
+                }
+            }
+        }
+
+        return providerProfileRepository.findProviderTablePage(
+                DeleteStage.HARD_DELETE,
+                filterByStatus,
+                statuses,
+                searchPattern,
+                pageable
+        );
     }
 
     @Transactional
@@ -357,6 +691,70 @@ public class ProviderService {
             return null;
         }
         return value.trim();
+    }
+
+    private ProviderResponse toResponseWithDocuments(ProviderProfile profile) {
+        List<ProviderDocumentResponse> documents = providerDocumentRepository
+                .findAllActiveByProviderId(profile.getUserId())
+                .stream()
+                .map(this::toDocumentResponse)
+                .toList();
+        return toResponse(profile, documents);
+    }
+
+    private void applyProfileFields(
+            ProviderProfile profile,
+            String organizationName,
+            egov.scholarship.escholar.shared.enums.OrganizationType organizationType,
+            String parentAgency,
+            String registrationNo,
+            String tin,
+            String street,
+            String barangay,
+            String city,
+            String province,
+            String zipCode,
+            String psgcCode,
+            String website,
+            String description,
+            String representativeName,
+            String designation,
+            String contactPhone
+    ) {
+        profile.setOrganizationName(organizationName.trim());
+        profile.setOrganizationType(organizationType);
+        profile.setParentAgency(trimToNull(parentAgency));
+        profile.setRegistrationNo(trimToNull(registrationNo));
+        profile.setTin(trimToNull(tin));
+        profile.setStreet(trimToNull(street));
+        profile.setBarangay(trimToNull(barangay));
+        profile.setCity(trimToNull(city));
+        profile.setProvince(trimToNull(province));
+        profile.setZipCode(trimToNull(zipCode));
+        profile.setPsgcCode(trimToNull(psgcCode));
+        profile.setWebsite(trimToNull(website));
+        profile.setDescription(trimToNull(description));
+        profile.setRepresentativeName(representativeName.trim());
+        profile.setDesignation(trimToNull(designation));
+        profile.setContactPhone(trimToNull(contactPhone));
+    }
+
+    private Map<String, Object> snapshotProvider(User user, ProviderProfile profile) {
+        Map<String, Object> snapshot = new LinkedHashMap<>();
+        snapshot.put("email", user.getEmail());
+        snapshot.put("status", user.getStatus().name());
+        snapshot.put("organizationName", profile.getOrganizationName());
+        snapshot.put("organizationType", profile.getOrganizationType().name());
+        snapshot.put("parentAgency", profile.getParentAgency());
+        snapshot.put("barangay", profile.getBarangay());
+        snapshot.put("city", profile.getCity());
+        snapshot.put("province", profile.getProvince());
+        snapshot.put("zipCode", profile.getZipCode());
+        snapshot.put("psgcCode", profile.getPsgcCode());
+        snapshot.put("website", profile.getWebsite());
+        snapshot.put("representativeName", profile.getRepresentativeName());
+        snapshot.put("designation", profile.getDesignation());
+        return snapshot;
     }
 
     public record DocumentDownload(Resource resource, String originalFilename, String mimeType) {

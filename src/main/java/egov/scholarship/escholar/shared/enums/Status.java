@@ -4,5 +4,6 @@ public enum Status {
     PENDING,
     ACTIVE,
     INACTIVE,
-    LOCK
+    LOCK,
+    ARCHIVE
 }
