@@ -24,6 +24,7 @@ import egov.scholarship.escholar.shared.exception.BadRequestException;
 import egov.scholarship.escholar.shared.exception.ConflictException;
 import egov.scholarship.escholar.shared.exception.ForbiddenException;
 import egov.scholarship.escholar.shared.exception.ResourceNotFoundException;
+import egov.scholarship.escholar.shared.mail.AsyncMailService;
 import egov.scholarship.escholar.shared.storage.FileStorageService;
 import jakarta.servlet.http.HttpServletRequest;
 import lombok.RequiredArgsConstructor;
@@ -37,8 +38,10 @@ import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 import org.springframework.web.multipart.MultipartFile;
 
+import java.security.SecureRandom;
 import java.time.LocalDate;
 import java.time.LocalDateTime;
+import java.util.ArrayList;
 import java.util.Collections;
 import java.util.LinkedHashMap;
 import java.util.List;
@@ -50,6 +53,12 @@ import java.util.stream.Collectors;
 public class ProviderService {
 
     private static final String ENTITY_PROVIDER = "PROVIDER";
+    private static final SecureRandom SECURE_RANDOM = new SecureRandom();
+    private static final String UPPER = "ABCDEFGHJKLMNPQRSTUVWXYZ";
+    private static final String LOWER = "abcdefghijkmnopqrstuvwxyz";
+    private static final String DIGITS = "23456789";
+    private static final String SPECIAL = "!@#$%^&*";
+    private static final String ALL_PASSWORD_CHARS = UPPER + LOWER + DIGITS + SPECIAL;
 
     private final UserRepository userRepository;
     private final UserCredentialRepository userCredentialRepository;
@@ -58,6 +67,7 @@ public class ProviderService {
     private final PasswordEncoder passwordEncoder;
     private final FileStorageService fileStorageService;
     private final AuditLogService auditLogService;
+    private final AsyncMailService asyncMailService;
 
     @Transactional
     public ProviderResponse createProvider(
@@ -82,10 +92,16 @@ public class ProviderService {
         user.setDeleteStage(DeleteStage.NONE);
         User savedUser = userRepository.save(user);
 
+        boolean generatedTempPassword = request.password() == null || request.password().isBlank();
+        String rawPassword = generatedTempPassword
+                ? generateTemporaryPassword()
+                : request.password();
+
         UserCredential credential = UserCredential.builder()
                 .user(savedUser)
-                .passwordHash(passwordEncoder.encode(request.password()))
-                .mustChangePassword(false)
+                .passwordHash(passwordEncoder.encode(rawPassword))
+                .mustChangePassword(generatedTempPassword)
+                .tempPasswordExpiresAt(generatedTempPassword ? LocalDateTime.now().plusDays(7) : null)
                 .failedLoginAttempts(0)
                 .createdBy(creator)
                 .build();
@@ -125,6 +141,20 @@ public class ProviderService {
                 "Provider account created",
                 httpRequest
         );
+
+        if (generatedTempPassword) {
+            asyncMailService.sendTextEmail(
+                    savedUser.getEmail(),
+                    "eScholar Provider Account Created - Temporary Password",
+                    "Hello " + savedProfile.getRepresentativeName() + ",\n\n"
+                            + "Your eScholar provider account for " + savedProfile.getOrganizationName()
+                            + " has been created.\n\n"
+                            + "Email: " + savedUser.getEmail() + "\n"
+                            + "Temporary Password: " + rawPassword + "\n\n"
+                            + "This temporary password expires in 7 days. "
+                            + "Please sign in and change your password immediately."
+            );
+        }
 
         return toResponse(savedProfile, Collections.emptyList());
     }
@@ -766,6 +796,23 @@ public class ProviderService {
         snapshot.put("representativeName", profile.getRepresentativeName());
         snapshot.put("designation", profile.getDesignation());
         return snapshot;
+    }
+
+    private String generateTemporaryPassword() {
+        List<Character> chars = new ArrayList<>(12);
+        chars.add(UPPER.charAt(SECURE_RANDOM.nextInt(UPPER.length())));
+        chars.add(LOWER.charAt(SECURE_RANDOM.nextInt(LOWER.length())));
+        chars.add(DIGITS.charAt(SECURE_RANDOM.nextInt(DIGITS.length())));
+        chars.add(SPECIAL.charAt(SECURE_RANDOM.nextInt(SPECIAL.length())));
+        for (int i = 4; i < 12; i++) {
+            chars.add(ALL_PASSWORD_CHARS.charAt(SECURE_RANDOM.nextInt(ALL_PASSWORD_CHARS.length())));
+        }
+        Collections.shuffle(chars, SECURE_RANDOM);
+        StringBuilder sb = new StringBuilder(12);
+        for (char c : chars) {
+            sb.append(c);
+        }
+        return sb.toString();
     }
 
     public record DocumentDownload(Resource resource, String originalFilename, String mimeType) {

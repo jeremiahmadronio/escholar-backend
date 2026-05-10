@@ -13,11 +13,9 @@ public record CreateProviderRequest(
         @Size(max = 255, message = "Email must not exceed 255 characters")
         String email,
 
-        @NotBlank(message = "Password is required")
-        @Size(min = 8, max = 128, message = "Password must be at least 8 characters")
         @Pattern(
-                regexp = "^(?=.*[a-z])(?=.*[A-Z])(?=.*\\d)(?=.*[^A-Za-z0-9]).{8,}$",
-                message = "Password must include uppercase, lowercase, number, and special character"
+                regexp = "^$|^(?=.*[a-z])(?=.*[A-Z])(?=.*\\d)(?=.*[^A-Za-z0-9]).{8,128}$",
+                message = "Password must be 8 to 128 characters and include uppercase, lowercase, number, and special character"
         )
         String password,
 
