@@ -39,18 +39,24 @@ public interface ProviderProfileRepository extends JpaRepository<ProviderProfile
             value = """
                     SELECT p FROM ProviderProfile p
                     JOIN FETCH p.user u
-                    WHERE u.deleteStage <> :excludedStage
+                    WHERE u.deleteStage = :requiredStage
+                      AND u.deletedAt IS NULL
+                      AND u.status <> :excludedStatus
                     """,
             countQuery = """
                     SELECT COUNT(p) FROM ProviderProfile p
                     JOIN p.user u
-                    WHERE u.deleteStage <> :excludedStage
+                    WHERE u.deleteStage = :requiredStage
+                      AND u.deletedAt IS NULL
+                      AND u.status <> :excludedStatus
                     """
     )
     Page<ProviderProfile> findAllWithUser(
-            @Param("excludedStage") DeleteStage excludedStage,
+            @Param("requiredStage") DeleteStage requiredStage,
+            @Param("excludedStatus") Status excludedStatus,
             Pageable pageable
     );
+
     @Query(
             value = """
                     SELECT new egov.scholarship.escholar.provider.dto.ProviderSummaryResponse(
@@ -67,9 +73,11 @@ public interface ProviderProfileRepository extends JpaRepository<ProviderProfile
                     FROM ProviderProfile p
                     JOIN p.user u
                     LEFT JOIN Scholarship s ON s.provider.userId = p.userId AND s.deletedAt IS NULL
-                    WHERE u.deleteStage <> :excludedStage
+                    WHERE u.deleteStage = :requiredStage
+                      AND u.deletedAt IS NULL
+                      AND u.status <> :excludedStatus
                       AND (:filterByStatus = false OR u.status IN :statuses)
-                      AND (:searchPattern IS NULL
+                      AND (:filterBySearch = false
                            OR LOWER(p.organizationName) LIKE :searchPattern
                            OR LOWER(p.representativeName) LIKE :searchPattern
                            OR LOWER(u.email) LIKE :searchPattern)
@@ -80,18 +88,22 @@ public interface ProviderProfileRepository extends JpaRepository<ProviderProfile
                     SELECT COUNT(p)
                     FROM ProviderProfile p
                     JOIN p.user u
-                    WHERE u.deleteStage <> :excludedStage
+                    WHERE u.deleteStage = :requiredStage
+                      AND u.deletedAt IS NULL
+                      AND u.status <> :excludedStatus
                       AND (:filterByStatus = false OR u.status IN :statuses)
-                      AND (:searchPattern IS NULL
+                      AND (:filterBySearch = false
                            OR LOWER(p.organizationName) LIKE :searchPattern
                            OR LOWER(p.representativeName) LIKE :searchPattern
                            OR LOWER(u.email) LIKE :searchPattern)
                     """
     )
     Page<ProviderSummaryResponse> findProviderTablePage(
-            @Param("excludedStage") DeleteStage excludedStage,
+            @Param("requiredStage") DeleteStage requiredStage,
+            @Param("excludedStatus") Status excludedStatus,
             @Param("filterByStatus") boolean filterByStatus,
             @Param("statuses") List<Status> statuses,
+            @Param("filterBySearch") boolean filterBySearch,
             @Param("searchPattern") String searchPattern,
             Pageable pageable
     );

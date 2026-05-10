@@ -462,7 +462,11 @@ public class ProviderService {
 
     @Transactional(readOnly = true)
     public Page<ProviderResponse> listProviders(Pageable pageable) {
-        Page<ProviderProfile> page = providerProfileRepository.findAllWithUser(DeleteStage.HARD_DELETE, pageable);
+        Page<ProviderProfile> page = providerProfileRepository.findAllWithUser(
+                DeleteStage.NONE,
+                Status.ARCHIVE,
+                pageable
+        );
         List<Long> providerIds = page.getContent().stream()
                 .map(ProviderProfile::getUserId)
                 .toList();
@@ -487,9 +491,10 @@ public class ProviderService {
             String statusFilter,
             Pageable pageable
     ) {
-        String searchPattern = (search != null && !search.isBlank())
+        boolean filterBySearch = search != null && !search.isBlank();
+        String searchPattern = filterBySearch
                 ? "%" + search.trim().toLowerCase() + "%"
-                : null;
+                : "";
 
         boolean filterByStatus = false;
         List<Status> statuses = List.of(Status.ACTIVE);
@@ -501,10 +506,14 @@ public class ProviderService {
                 statuses = List.of(Status.ACTIVE);
             } else if ("DISABLED".equals(normalized)) {
                 filterByStatus = true;
-                statuses = List.of(Status.INACTIVE, Status.LOCK, Status.ARCHIVE);
+                statuses = List.of(Status.INACTIVE, Status.LOCK);
             } else {
                 try {
-                    statuses = List.of(Status.valueOf(normalized));
+                    Status parsed = Status.valueOf(normalized);
+                    if (parsed == Status.ARCHIVE) {
+                        throw new BadRequestException("Archived providers are excluded from the active provider table.");
+                    }
+                    statuses = List.of(parsed);
                     filterByStatus = true;
                 } catch (IllegalArgumentException ex) {
                     throw new BadRequestException("Invalid status filter: " + statusFilter);
@@ -513,9 +522,11 @@ public class ProviderService {
         }
 
         return providerProfileRepository.findProviderTablePage(
-                DeleteStage.HARD_DELETE,
+                DeleteStage.NONE,
+                Status.ARCHIVE,
                 filterByStatus,
                 statuses,
+                filterBySearch,
                 searchPattern,
                 pageable
         );
