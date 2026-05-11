@@ -7,14 +7,18 @@ import egov.scholarship.escholar.provider.dto.ProviderResponse;
 import egov.scholarship.escholar.provider.dto.ProviderResponse.ProviderDocumentResponse;
 import egov.scholarship.escholar.provider.dto.ProviderSummaryResponse;
 import egov.scholarship.escholar.provider.dto.UpdateProviderRequest;
+import egov.scholarship.escholar.provider.service.ProviderAccountStatusService;
+import egov.scholarship.escholar.provider.service.ProviderFileService;
+import egov.scholarship.escholar.provider.service.ProviderFileService.DocumentDownload;
+import egov.scholarship.escholar.provider.service.ProviderFileService.LogoDownload;
 import egov.scholarship.escholar.provider.service.ProviderService;
-import egov.scholarship.escholar.provider.service.ProviderService.DocumentDownload;
-import egov.scholarship.escholar.provider.service.ProviderService.LogoDownload;
 import egov.scholarship.escholar.shared.dto.ApiResponse;
 import egov.scholarship.escholar.shared.enums.DocType;
 import jakarta.servlet.http.HttpServletRequest;
 import jakarta.validation.Valid;
 import lombok.RequiredArgsConstructor;
+import org.jspecify.annotations.NullMarked;
+import org.jspecify.annotations.Nullable;
 import org.springframework.core.io.Resource;
 import org.springframework.data.domain.Page;
 import org.springframework.data.domain.Pageable;
@@ -41,12 +45,15 @@ import org.springframework.web.multipart.MultipartFile;
 
 import java.time.LocalDate;
 
+@NullMarked
 @RestController
 @RequestMapping("/api/providers")
 @RequiredArgsConstructor
 public class ProviderController {
 
     private final ProviderService providerService;
+    private final ProviderAccountStatusService providerAccountStatusService;
+    private final ProviderFileService providerFileService;
 
     @PostMapping
     @PreAuthorize("hasRole('ADMIN')")
@@ -71,8 +78,8 @@ public class ProviderController {
     @GetMapping("/table")
     @PreAuthorize("hasRole('ADMIN')")
     public ResponseEntity<ApiResponse<Page<ProviderSummaryResponse>>> listProviderTable(
-            @RequestParam(value = "search", required = false) String search,
-            @RequestParam(value = "status", required = false) String status,
+            @RequestParam(value = "search", required = false) @Nullable String search,
+            @RequestParam(value = "status", required = false) @Nullable String status,
             @PageableDefault(size = 6, sort = "createdAt", direction = Sort.Direction.DESC) Pageable pageable
     ) {
         return ResponseEntity.ok(ApiResponse.ok(providerService.listProviderTable(search, status, pageable)));
@@ -103,11 +110,11 @@ public class ProviderController {
     @PreAuthorize("hasRole('ADMIN')")
     public ResponseEntity<ApiResponse<ProviderResponse>> lockProvider(
             @PathVariable Long providerId,
-            @Valid @RequestBody(required = false) LockProviderRequest request,
+            @Valid @RequestBody(required = false) @Nullable LockProviderRequest request,
             Authentication authentication,
             HttpServletRequest httpRequest
     ) {
-        ProviderResponse response = providerService.lockProvider(providerId, request, authentication, httpRequest);
+        ProviderResponse response = providerAccountStatusService.lockProvider(providerId, request, authentication, httpRequest);
         return ResponseEntity.ok(ApiResponse.ok("Provider account locked.", response));
     }
 
@@ -115,11 +122,11 @@ public class ProviderController {
     @PreAuthorize("hasRole('ADMIN')")
     public ResponseEntity<ApiResponse<ProviderResponse>> archiveProvider(
             @PathVariable Long providerId,
-            @Valid @RequestBody(required = false) AccountStatusRemarksRequest request,
+            @Valid @RequestBody(required = false) @Nullable AccountStatusRemarksRequest request,
             Authentication authentication,
             HttpServletRequest httpRequest
     ) {
-        ProviderResponse response = providerService.archiveProvider(providerId, request, authentication, httpRequest);
+        ProviderResponse response = providerAccountStatusService.archiveProvider(providerId, request, authentication, httpRequest);
         return ResponseEntity.ok(ApiResponse.ok("Provider account archived.", response));
     }
 
@@ -127,11 +134,11 @@ public class ProviderController {
     @PreAuthorize("hasRole('ADMIN')")
     public ResponseEntity<ApiResponse<ProviderResponse>> temporaryDeleteProvider(
             @PathVariable Long providerId,
-            @Valid @RequestBody(required = false) AccountStatusRemarksRequest request,
+            @Valid @RequestBody(required = false) @Nullable AccountStatusRemarksRequest request,
             Authentication authentication,
             HttpServletRequest httpRequest
     ) {
-        ProviderResponse response = providerService.temporaryDeleteProvider(providerId, request, authentication, httpRequest);
+        ProviderResponse response = providerAccountStatusService.temporaryDeleteProvider(providerId, request, authentication, httpRequest);
         return ResponseEntity.ok(ApiResponse.ok("Provider account temporarily deleted.", response));
     }
 
@@ -139,11 +146,11 @@ public class ProviderController {
     @PreAuthorize("hasRole('ADMIN')")
     public ResponseEntity<ApiResponse<ProviderResponse>> permanentDeleteProvider(
             @PathVariable Long providerId,
-            @Valid @RequestBody(required = false) AccountStatusRemarksRequest request,
+            @Valid @RequestBody(required = false) @Nullable AccountStatusRemarksRequest request,
             Authentication authentication,
             HttpServletRequest httpRequest
     ) {
-        ProviderResponse response = providerService.permanentDeleteProvider(providerId, request, authentication, httpRequest);
+        ProviderResponse response = providerAccountStatusService.permanentDeleteProvider(providerId, request, authentication, httpRequest);
         return ResponseEntity.ok(ApiResponse.ok("Provider account permanently deleted.", response));
     }
 
@@ -151,11 +158,11 @@ public class ProviderController {
     @PreAuthorize("hasRole('ADMIN')")
     public ResponseEntity<ApiResponse<ProviderResponse>> restoreProvider(
             @PathVariable Long providerId,
-            @Valid @RequestBody(required = false) AccountStatusRemarksRequest request,
+            @Valid @RequestBody(required = false) @Nullable AccountStatusRemarksRequest request,
             Authentication authentication,
             HttpServletRequest httpRequest
     ) {
-        ProviderResponse response = providerService.restoreProvider(providerId, request, authentication, httpRequest);
+        ProviderResponse response = providerAccountStatusService.restoreProvider(providerId, request, authentication, httpRequest);
         return ResponseEntity.ok(ApiResponse.ok("Provider account restored.", response));
     }
 
@@ -165,11 +172,11 @@ public class ProviderController {
             @PathVariable Long providerId,
             @RequestParam("docType") DocType docType,
             @RequestParam(value = "expiresAt", required = false)
-            @DateTimeFormat(iso = DateTimeFormat.ISO.DATE) LocalDate expiresAt,
+            @DateTimeFormat(iso = DateTimeFormat.ISO.DATE) @Nullable LocalDate expiresAt,
             @RequestParam("file") MultipartFile file,
             Authentication authentication
     ) {
-        ProviderDocumentResponse response = providerService.uploadDocument(
+        ProviderDocumentResponse response = providerFileService.uploadDocument(
                 providerId, docType, expiresAt, file, authentication
         );
         return ResponseEntity.status(HttpStatus.CREATED)
@@ -183,7 +190,7 @@ public class ProviderController {
             @PathVariable Long docId,
             Authentication authentication
     ) {
-        DocumentDownload download = providerService.loadDocument(providerId, docId, authentication);
+        DocumentDownload download = providerFileService.loadDocument(providerId, docId, authentication);
         MediaType mediaType = (download.mimeType() != null && !download.mimeType().isBlank())
                 ? MediaType.parseMediaType(download.mimeType())
                 : MediaType.APPLICATION_OCTET_STREAM;
@@ -201,7 +208,7 @@ public class ProviderController {
             @PathVariable Long docId,
             Authentication authentication
     ) {
-        providerService.deleteDocument(providerId, docId, authentication);
+        providerFileService.deleteDocument(providerId, docId, authentication);
         return ResponseEntity.ok(ApiResponse.okMessage("Document deleted successfully."));
     }
 
@@ -212,13 +219,13 @@ public class ProviderController {
             @RequestParam("file") MultipartFile file,
             Authentication authentication
     ) {
-        ProviderResponse response = providerService.uploadLogo(providerId, file, authentication);
+        ProviderResponse response = providerFileService.uploadLogo(providerId, file, authentication);
         return ResponseEntity.ok(ApiResponse.ok("Provider logo updated successfully.", response));
     }
 
     @GetMapping("/{providerId}/logo")
     public ResponseEntity<Resource> getLogo(@PathVariable Long providerId) {
-        LogoDownload logo = providerService.loadLogo(providerId);
+        LogoDownload logo = providerFileService.loadLogo(providerId);
         return ResponseEntity.ok()
                 .contentType(logo.mediaType())
                 .body(logo.resource());
