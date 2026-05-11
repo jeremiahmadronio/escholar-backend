@@ -1,9 +1,78 @@
 package egov.scholarship.escholar.student.repository;
 
+import egov.scholarship.escholar.shared.enums.DeleteStage;
+import egov.scholarship.escholar.shared.enums.Role;
+import egov.scholarship.escholar.shared.enums.Status;
+import egov.scholarship.escholar.student.dto.StudentSummaryResponse;
 import egov.scholarship.escholar.student.model.StudentProfile;
+import org.springframework.data.domain.Page;
+import org.springframework.data.domain.Pageable;
 import org.springframework.data.jpa.repository.JpaRepository;
+import org.springframework.data.jpa.repository.Query;
+import org.springframework.data.repository.query.Param;
 import org.springframework.stereotype.Repository;
 
 @Repository
 public interface StudentProfileRepository extends JpaRepository<StudentProfile, Long> {
+
+    @Query(
+            value = """
+                    SELECT new egov.scholarship.escholar.student.dto.StudentSummaryResponse(
+                        sp.userId,
+                        sp.firstName,
+                        sp.middleName,
+                        sp.lastName,
+                        u.email,
+                        sp.photoUrl,
+                        COUNT(oa.id),
+                        u.createdAt,
+                        u.lastLoginAt,
+                        u.status
+                    )
+                    FROM StudentProfile sp
+                    JOIN sp.user u
+                    LEFT JOIN UserOauthAccount oa ON oa.user.id = u.id
+                    WHERE u.role = :studentRole
+                      AND u.deleteStage = :requiredStage
+                      AND u.deletedAt IS NULL
+                      AND u.status <> :excludedStatus
+                      AND (:loginMethodFilter = 'ALL'
+                           OR (:loginMethodFilter = 'GOOGLE' AND oa.id IS NOT NULL)
+                           OR (:loginMethodFilter = 'MANUAL' AND oa.id IS NULL))
+                      AND (:filterBySearch = false
+                           OR LOWER(sp.firstName) LIKE :searchPattern
+                           OR LOWER(sp.lastName) LIKE :searchPattern
+                           OR LOWER(CONCAT(sp.firstName, ' ', sp.lastName)) LIKE :searchPattern
+                           OR LOWER(u.email) LIKE :searchPattern)
+                    GROUP BY sp.userId, sp.firstName, sp.middleName, sp.lastName,
+                             u.email, sp.photoUrl, u.createdAt, u.lastLoginAt, u.status
+                    """,
+            countQuery = """
+                    SELECT COUNT(DISTINCT sp.userId)
+                    FROM StudentProfile sp
+                    JOIN sp.user u
+                    LEFT JOIN UserOauthAccount oa ON oa.user.id = u.id
+                    WHERE u.role = :studentRole
+                      AND u.deleteStage = :requiredStage
+                      AND u.deletedAt IS NULL
+                      AND u.status <> :excludedStatus
+                      AND (:loginMethodFilter = 'ALL'
+                           OR (:loginMethodFilter = 'GOOGLE' AND oa.id IS NOT NULL)
+                           OR (:loginMethodFilter = 'MANUAL' AND oa.id IS NULL))
+                      AND (:filterBySearch = false
+                           OR LOWER(sp.firstName) LIKE :searchPattern
+                           OR LOWER(sp.lastName) LIKE :searchPattern
+                           OR LOWER(CONCAT(sp.firstName, ' ', sp.lastName)) LIKE :searchPattern
+                           OR LOWER(u.email) LIKE :searchPattern)
+                    """
+    )
+    Page<StudentSummaryResponse> findStudentTablePage(
+            @Param("studentRole") Role studentRole,
+            @Param("requiredStage") DeleteStage requiredStage,
+            @Param("excludedStatus") Status excludedStatus,
+            @Param("loginMethodFilter") String loginMethodFilter,
+            @Param("filterBySearch") boolean filterBySearch,
+            @Param("searchPattern") String searchPattern,
+            Pageable pageable
+    );
 }
