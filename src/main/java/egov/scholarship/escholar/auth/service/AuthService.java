@@ -210,7 +210,7 @@ public class AuthService {
         return issueTokens(user, httpRequest, profileCompleted);
     }
 
-    @Transactional(readOnly = true)
+    @Transactional
     public void resendMfaCode(ForgotPasswordRequest request) {
         String normalizedEmail = request.email().trim().toLowerCase();
         User user = userRepository.findByEmailIgnoreCaseAndDeleteStageNot(normalizedEmail, DeleteStage.HARD_DELETE)
@@ -225,7 +225,7 @@ public class AuthService {
         emailMfaService.sendMfaCode(normalizedEmail);
     }
 
-    @Transactional(readOnly = true)
+    @Transactional
     public void requestPasswordReset(ForgotPasswordRequest request) {
         String normalizedEmail = request.email().trim().toLowerCase();
         User user = userRepository.findByEmailIgnoreCaseAndDeleteStageNot(normalizedEmail, DeleteStage.HARD_DELETE)
@@ -279,10 +279,12 @@ public class AuthService {
         });
     }
 
-    @Transactional(readOnly = true)
+    @Transactional
     public AuthResponse getCurrentUser(String email) {
         User user = userRepository.findByEmailIgnoreCaseAndDeleteStageNot(email, DeleteStage.HARD_DELETE)
                 .orElseThrow(() -> new UnauthorizedException("User not found."));
+
+        validateAccountActive(user);
 
         boolean profileCompleted = user.getRole() != Role.STUDENT || isStudentProfileCompleted(user.getId());
         return AuthResponse.authenticated(null, null, user.getId(), user.getEmail(), user.getRole(), profileCompleted);
@@ -372,7 +374,33 @@ public class AuthService {
     }
 
     private void validateAccountActive(User user) {
-        if (user.getDeletedAt() != null || user.getStatus() != Status.ACTIVE) {
+        if (user.getDeleteStage() == DeleteStage.HARD_DELETE || user.getPurgedAt() != null) {
+            throw new ForbiddenException("This account has been permanently deleted.");
+        }
+        if (user.getDeleteStage() == DeleteStage.SOFT_DELETE || user.getDeletedAt() != null) {
+            throw new ForbiddenException("This account has been deleted. Please contact the administrator.");
+        }
+        if (user.getStatus() == Status.ARCHIVE) {
+            throw new ForbiddenException("This account has been archived. Please contact the administrator.");
+        }
+        if (user.getStatus() == Status.LOCK) {
+            UserCredential credential = userCredentialRepository.findById(user.getId()).orElse(null);
+            LocalDateTime lockedUntil = credential != null ? credential.getLockedUntil() : null;
+            if (lockedUntil != null && !lockedUntil.isAfter(LocalDateTime.now())) {
+                user.setStatus(Status.ACTIVE);
+                user.setStatusRemarks(null);
+                userRepository.save(user);
+                credential.setLockedUntil(null);
+                credential.setFailedLoginAttempts(0);
+                userCredentialRepository.save(credential);
+                return;
+            }
+            if (lockedUntil != null) {
+                throw new ForbiddenException("Your account is locked until " + lockedUntil + ". Please contact the administrator.");
+            }
+            throw new ForbiddenException("Your account is locked. Please contact the administrator.");
+        }
+        if (user.getStatus() != Status.ACTIVE) {
             throw new ForbiddenException("Your account is not active. Please contact the administrator.");
         }
     }
