@@ -1,8 +1,13 @@
 package egov.scholarship.escholar.student.controller;
 
+import egov.scholarship.escholar.provider.dto.LockProviderRequest;
 import egov.scholarship.escholar.shared.dto.ApiResponse;
+import egov.scholarship.escholar.student.dto.StudentDetailResponse;
 import egov.scholarship.escholar.student.dto.StudentSummaryResponse;
 import egov.scholarship.escholar.student.service.StudentAccountService;
+import egov.scholarship.escholar.student.service.StudentAccountStatusService;
+import jakarta.servlet.http.HttpServletRequest;
+import jakarta.validation.Valid;
 import lombok.RequiredArgsConstructor;
 import org.jspecify.annotations.NullMarked;
 import org.jspecify.annotations.Nullable;
@@ -12,7 +17,12 @@ import org.springframework.data.domain.Sort;
 import org.springframework.data.web.PageableDefault;
 import org.springframework.http.ResponseEntity;
 import org.springframework.security.access.prepost.PreAuthorize;
+import org.springframework.security.core.Authentication;
+import org.springframework.web.bind.annotation.DeleteMapping;
 import org.springframework.web.bind.annotation.GetMapping;
+import org.springframework.web.bind.annotation.PatchMapping;
+import org.springframework.web.bind.annotation.PathVariable;
+import org.springframework.web.bind.annotation.RequestBody;
 import org.springframework.web.bind.annotation.RequestMapping;
 import org.springframework.web.bind.annotation.RequestParam;
 import org.springframework.web.bind.annotation.RestController;
@@ -24,6 +34,7 @@ import org.springframework.web.bind.annotation.RestController;
 public class AdminStudentController {
 
     private final StudentAccountService studentAccountService;
+    private final StudentAccountStatusService studentAccountStatusService;
 
     @GetMapping("/table")
     @PreAuthorize("hasRole('ADMIN')")
@@ -35,5 +46,67 @@ public class AdminStudentController {
         return ResponseEntity.ok(
                 ApiResponse.ok(studentAccountService.listStudentTable(search, loginMethod, pageable))
         );
+    }
+
+    @GetMapping("/{studentId}")
+    @PreAuthorize("hasRole('ADMIN')")
+    public ResponseEntity<ApiResponse<StudentDetailResponse>> getStudent(@PathVariable Long studentId) {
+        return ResponseEntity.ok(ApiResponse.ok(studentAccountService.getStudentById(studentId)));
+    }
+
+    @PatchMapping("/{studentId}/lock")
+    @PreAuthorize("hasRole('ADMIN')")
+    public ResponseEntity<ApiResponse<Void>> lockStudent(
+            @PathVariable Long studentId,
+            @Valid @RequestBody(required = false) @Nullable LockProviderRequest request,
+            Authentication authentication,
+            HttpServletRequest httpRequest
+    ) {
+        studentAccountStatusService.lockStudent(studentId, request, authentication, httpRequest);
+        return ResponseEntity.ok(ApiResponse.okMessage("Student account locked."));
+    }
+
+    @PatchMapping("/{studentId}/archive")
+    @PreAuthorize("hasRole('ADMIN')")
+    public ResponseEntity<ApiResponse<Void>> archiveStudent(
+            @PathVariable Long studentId,
+            Authentication authentication,
+            HttpServletRequest httpRequest
+    ) {
+        studentAccountStatusService.archiveStudent(studentId, authentication, httpRequest);
+        return ResponseEntity.ok(ApiResponse.okMessage("Student account archived."));
+    }
+
+    @DeleteMapping("/{studentId}/temporary")
+    @PreAuthorize("hasRole('ADMIN')")
+    public ResponseEntity<ApiResponse<Void>> temporaryDeleteStudent(
+            @PathVariable Long studentId,
+            Authentication authentication,
+            HttpServletRequest httpRequest
+    ) {
+        studentAccountStatusService.temporaryDeleteStudent(studentId, authentication, httpRequest);
+        return ResponseEntity.ok(ApiResponse.okMessage("Student account temporarily deleted."));
+    }
+
+    @DeleteMapping("/{studentId}/permanent")
+    @PreAuthorize("hasRole('ADMIN')")
+    public ResponseEntity<ApiResponse<Void>> permanentDeleteStudent(
+            @PathVariable Long studentId,
+            Authentication authentication,
+            HttpServletRequest httpRequest
+    ) {
+        studentAccountStatusService.permanentDeleteStudent(studentId, authentication, httpRequest);
+        return ResponseEntity.ok(ApiResponse.okMessage("Student account permanently deleted."));
+    }
+
+    @PatchMapping("/{studentId}/restore")
+    @PreAuthorize("hasRole('ADMIN')")
+    public ResponseEntity<ApiResponse<Void>> restoreStudent(
+            @PathVariable Long studentId,
+            Authentication authentication,
+            HttpServletRequest httpRequest
+    ) {
+        studentAccountStatusService.restoreStudent(studentId, authentication, httpRequest);
+        return ResponseEntity.ok(ApiResponse.okMessage("Student account restored."));
     }
 }

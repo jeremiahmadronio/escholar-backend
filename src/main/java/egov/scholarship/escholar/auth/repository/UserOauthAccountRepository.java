@@ -10,4 +10,5 @@ import java.util.Optional;
 @Repository
 public interface UserOauthAccountRepository extends JpaRepository<UserOauthAccount, Long> {
     Optional<UserOauthAccount> findByProviderAndProviderUserId(OauthProvider provider, String providerUserId);
+    boolean existsByUserId(Long userId);
 }
