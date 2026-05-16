@@ -1,11 +1,19 @@
 package egov.scholarship.escholar.auth.repository;
 
+import egov.scholarship.escholar.archive.dto.ArchiveAccountSummaryResponse;
+import egov.scholarship.escholar.archive.dto.ArchiveStatsResponse;
 import egov.scholarship.escholar.auth.model.User;
 import egov.scholarship.escholar.shared.enums.DeleteStage;
 import egov.scholarship.escholar.shared.enums.Role;
+import egov.scholarship.escholar.shared.enums.Status;
+import org.springframework.data.domain.Page;
+import org.springframework.data.domain.Pageable;
 import org.springframework.data.jpa.repository.JpaRepository;
+import org.springframework.data.jpa.repository.Query;
+import org.springframework.data.repository.query.Param;
 import org.springframework.stereotype.Repository;
 
+import java.time.LocalDateTime;
 import java.util.Optional;
 
 @Repository
@@ -16,4 +24,92 @@ public interface UserRepository extends JpaRepository<User, Long> {
     boolean existsByRole(Role role);
     Optional<User> findByEmailIgnoreCase(String email);
     Optional<User> findByEmailIgnoreCaseAndDeleteStageNot(String email, DeleteStage deleteStage);
+
+    @Query("""
+            SELECT new egov.scholarship.escholar.archive.dto.ArchiveStatsResponse(
+                SUM(CASE WHEN u.deleteStage = :noneStage AND u.deletedAt IS NULL AND u.status = :archiveStatus THEN 1L ELSE 0L END),
+                SUM(CASE WHEN u.deleteStage = :softDeleteStage THEN 1L ELSE 0L END),
+                SUM(CASE WHEN u.deleteStage = :noneStage AND u.deletedAt IS NULL AND u.status = :archiveStatus AND u.updatedAt >= :startOfMonth THEN 1L ELSE 0L END),
+                SUM(CASE WHEN (u.deleteStage = :softDeleteStage AND u.deletedAt >= :startOfMonth)
+                           OR (u.deleteStage = :hardDeleteStage AND COALESCE(u.purgedAt, u.deletedAt) >= :startOfMonth) THEN 1L ELSE 0L END)
+            )
+            FROM User u
+            WHERE u.role IN (:providerRole, :studentRole)
+              AND (u.deleteStage IN (:softDeleteStage, :hardDeleteStage)
+                   OR (u.deleteStage = :noneStage AND u.deletedAt IS NULL AND u.status = :archiveStatus))
+            """)
+    ArchiveStatsResponse getArchiveStats(
+            @Param("providerRole") Role providerRole,
+            @Param("studentRole") Role studentRole,
+            @Param("noneStage") DeleteStage noneStage,
+            @Param("softDeleteStage") DeleteStage softDeleteStage,
+            @Param("hardDeleteStage") DeleteStage hardDeleteStage,
+            @Param("archiveStatus") Status archiveStatus,
+            @Param("startOfMonth") LocalDateTime startOfMonth
+    );
+
+    @Query(
+            value = """
+                    SELECT new egov.scholarship.escholar.archive.dto.ArchiveAccountSummaryResponse(
+                        u.id,
+                        u.role,
+                        CASE
+                            WHEN u.role = :providerRole THEN pp.organizationName
+                            WHEN u.role = :studentRole THEN TRIM(CONCAT(COALESCE(sp.firstName, ''), ' ', COALESCE(sp.lastName, '')))
+                            ELSE u.email
+                        END,
+                        u.email,
+                        CASE
+                            WHEN u.role = :providerRole THEN pp.logoUrl
+                            WHEN u.role = :studentRole THEN sp.photoUrl
+                            ELSE NULL
+                        END,
+                        u.deleteStage,
+                        u.deletedAt,
+                        u.updatedAt
+                    )
+                    FROM User u
+                    LEFT JOIN ProviderProfile pp ON pp.userId = u.id
+                    LEFT JOIN StudentProfile sp ON sp.userId = u.id
+                    WHERE u.role IN (:providerRole, :studentRole)
+                      AND (u.deleteStage = :softDeleteStage
+                           OR (u.deleteStage = :noneStage AND u.deletedAt IS NULL AND u.status = :archiveStatus))
+                      AND (:stateFilter = 'ALL'
+                           OR (:stateFilter = 'ARCHIVED' AND u.deleteStage = :noneStage AND u.status = :archiveStatus)
+                           OR (:stateFilter = 'RECENTLY_DELETED' AND u.deleteStage = :softDeleteStage))
+                      AND (:filterBySearch = false
+                           OR LOWER(u.email) LIKE :searchPattern
+                           OR LOWER(COALESCE(pp.organizationName, '')) LIKE :searchPattern
+                           OR LOWER(COALESCE(sp.firstName, '')) LIKE :searchPattern
+                           OR LOWER(COALESCE(sp.lastName, '')) LIKE :searchPattern)
+                    """,
+            countQuery = """
+                    SELECT COUNT(u)
+                    FROM User u
+                    LEFT JOIN ProviderProfile pp ON pp.userId = u.id
+                    LEFT JOIN StudentProfile sp ON sp.userId = u.id
+                    WHERE u.role IN (:providerRole, :studentRole)
+                      AND (u.deleteStage = :softDeleteStage
+                           OR (u.deleteStage = :noneStage AND u.deletedAt IS NULL AND u.status = :archiveStatus))
+                      AND (:stateFilter = 'ALL'
+                           OR (:stateFilter = 'ARCHIVED' AND u.deleteStage = :noneStage AND u.status = :archiveStatus)
+                           OR (:stateFilter = 'RECENTLY_DELETED' AND u.deleteStage = :softDeleteStage))
+                      AND (:filterBySearch = false
+                           OR LOWER(u.email) LIKE :searchPattern
+                           OR LOWER(COALESCE(pp.organizationName, '')) LIKE :searchPattern
+                           OR LOWER(COALESCE(sp.firstName, '')) LIKE :searchPattern
+                           OR LOWER(COALESCE(sp.lastName, '')) LIKE :searchPattern)
+                    """
+    )
+    Page<ArchiveAccountSummaryResponse> findArchiveTablePage(
+            @Param("providerRole") Role providerRole,
+            @Param("studentRole") Role studentRole,
+            @Param("noneStage") DeleteStage noneStage,
+            @Param("softDeleteStage") DeleteStage softDeleteStage,
+            @Param("archiveStatus") Status archiveStatus,
+            @Param("stateFilter") String stateFilter,
+            @Param("filterBySearch") boolean filterBySearch,
+            @Param("searchPattern") String searchPattern,
+            Pageable pageable
+    );
 }
