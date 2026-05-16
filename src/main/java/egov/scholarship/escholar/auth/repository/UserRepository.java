@@ -9,6 +9,7 @@ import egov.scholarship.escholar.shared.enums.Status;
 import org.springframework.data.domain.Page;
 import org.springframework.data.domain.Pageable;
 import org.springframework.data.jpa.repository.JpaRepository;
+import org.springframework.data.jpa.repository.Modifying;
 import org.springframework.data.jpa.repository.Query;
 import org.springframework.data.repository.query.Param;
 import org.springframework.stereotype.Repository;
@@ -111,5 +112,24 @@ public interface UserRepository extends JpaRepository<User, Long> {
             @Param("filterBySearch") boolean filterBySearch,
             @Param("searchPattern") String searchPattern,
             Pageable pageable
+    );
+
+    @Modifying
+    @Query("""
+            UPDATE User u
+            SET u.deleteStage = :hardDeleteStage,
+                u.status = :inactiveStatus,
+                u.purgedAt = :now,
+                u.updatedAt = :now
+            WHERE u.deleteStage = :softDeleteStage
+              AND u.deletedAt IS NOT NULL
+              AND u.deletedAt <= :cutoff
+            """)
+    int purgeExpiredSoftDeletedUsers(
+            @Param("softDeleteStage") DeleteStage softDeleteStage,
+            @Param("hardDeleteStage") DeleteStage hardDeleteStage,
+            @Param("inactiveStatus") Status inactiveStatus,
+            @Param("cutoff") LocalDateTime cutoff,
+            @Param("now") LocalDateTime now
     );
 }
