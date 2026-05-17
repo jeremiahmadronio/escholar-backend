@@ -1,10 +1,72 @@
 package egov.scholarship.escholar.application.repository;
 
 import egov.scholarship.escholar.application.model.Application;
+import egov.scholarship.escholar.shared.enums.DeleteStage;
+import egov.scholarship.escholar.shared.enums.Status;
 import org.springframework.data.jpa.repository.JpaRepository;
+import org.springframework.data.jpa.repository.Query;
+import org.springframework.data.repository.query.Param;
 import org.springframework.stereotype.Repository;
+
+import java.time.LocalDateTime;
+import java.util.List;
 
 @Repository
 public interface ApplicationRepository extends JpaRepository<Application, Long> {
 
+    @Query("""
+            SELECT a.submittedAt
+            FROM Application a
+            JOIN a.student s
+            JOIN s.user u
+            JOIN a.scholarship sc
+            JOIN sc.provider p
+            JOIN p.user pu
+            WHERE a.status <> 'DRAFT'
+              AND a.submittedAt IS NOT NULL
+              AND a.submittedAt >= :startAt
+              AND a.submittedAt < :endExclusive
+              AND u.deleteStage = :noneStage
+              AND u.deletedAt IS NULL
+              AND u.status <> :archiveStatus
+              AND sc.deletedAt IS NULL
+              AND pu.deleteStage = :noneStage
+              AND pu.deletedAt IS NULL
+              AND pu.status <> :archiveStatus
+            ORDER BY a.submittedAt ASC
+            """)
+    List<LocalDateTime> findSubmittedTimestampsForReport(
+            @Param("startAt") LocalDateTime startAt,
+            @Param("endExclusive") LocalDateTime endExclusive,
+            @Param("noneStage") DeleteStage noneStage,
+            @Param("archiveStatus") Status archiveStatus
+    );
+
+    @Query("""
+            SELECT a.status, a.reviewedAt
+            FROM Application a
+            JOIN a.student s
+            JOIN s.user u
+            JOIN a.scholarship sc
+            JOIN sc.provider p
+            JOIN p.user pu
+            WHERE a.status IN ('APPROVED', 'REJECTED')
+              AND a.reviewedAt IS NOT NULL
+              AND a.reviewedAt >= :startAt
+              AND a.reviewedAt < :endExclusive
+              AND u.deleteStage = :noneStage
+              AND u.deletedAt IS NULL
+              AND u.status <> :archiveStatus
+              AND sc.deletedAt IS NULL
+              AND pu.deleteStage = :noneStage
+              AND pu.deletedAt IS NULL
+              AND pu.status <> :archiveStatus
+            ORDER BY a.reviewedAt ASC
+            """)
+    List<Object[]> findReviewedTimestampsForReport(
+            @Param("startAt") LocalDateTime startAt,
+            @Param("endExclusive") LocalDateTime endExclusive,
+            @Param("noneStage") DeleteStage noneStage,
+            @Param("archiveStatus") Status archiveStatus
+    );
 }

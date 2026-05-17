@@ -37,9 +37,13 @@ public class StudentProfileService {
         profile.setSchool(request.school().trim());
         profile.setCourse(request.course().trim());
         profile.setYearLevel(request.yearLevel().trim());
-        profile.setCity(request.city().trim());
-        profile.setProvince(request.province().trim());
 
+        if (request.city() != null && !request.city().isBlank()) {
+            profile.setCity(request.city().trim());
+        }
+        if (request.province() != null && !request.province().isBlank()) {
+            profile.setProvince(request.province().trim());
+        }
         if (request.gpa() != null) {
             profile.setGpa(request.gpa());
         }

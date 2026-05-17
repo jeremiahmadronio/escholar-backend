@@ -29,15 +29,13 @@ public record StudentProfileSetupRequest(
         @Size(max = 20)
         String yearLevel,
 
-        @NotBlank(message = "City / municipality is required")
+        // Optional fields
         @Size(max = 100)
         String city,
 
-        @NotBlank(message = "Province is required")
         @Size(max = 100)
         String province,
 
-        // Optional fields
         @DecimalMin(value = "1.00", message = "GWA must be between 1.00 and 5.00")
         @DecimalMax(value = "5.00", message = "GWA must be between 1.00 and 5.00")
         BigDecimal gpa,

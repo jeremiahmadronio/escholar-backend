@@ -15,6 +15,8 @@ import org.springframework.data.repository.query.Param;
 import org.springframework.stereotype.Repository;
 
 import java.time.LocalDateTime;
+import java.util.Collection;
+import java.util.List;
 import java.util.Optional;
 
 @Repository
@@ -131,5 +133,38 @@ public interface UserRepository extends JpaRepository<User, Long> {
             @Param("inactiveStatus") Status inactiveStatus,
             @Param("cutoff") LocalDateTime cutoff,
             @Param("now") LocalDateTime now
+    );
+
+    @Query("""
+            SELECT u.role, u.createdAt
+            FROM User u
+            WHERE u.role IN :roles
+              AND u.deleteStage = :noneStage
+              AND u.deletedAt IS NULL
+              AND u.status <> :archiveStatus
+              AND u.createdAt >= :startAt
+              AND u.createdAt < :endExclusive
+            ORDER BY u.createdAt ASC
+            """)
+    List<Object[]> findActiveRegistrationTimestamps(
+            @Param("roles") Collection<Role> roles,
+            @Param("noneStage") DeleteStage noneStage,
+            @Param("archiveStatus") Status archiveStatus,
+            @Param("startAt") LocalDateTime startAt,
+            @Param("endExclusive") LocalDateTime endExclusive
+    );
+
+    @Query("""
+            SELECT COUNT(u)
+            FROM User u
+            WHERE u.role IN :roles
+              AND u.deleteStage = :noneStage
+              AND u.deletedAt IS NULL
+              AND u.status = :activeStatus
+            """)
+    long countActiveUsersByRoles(
+            @Param("roles") Collection<Role> roles,
+            @Param("noneStage") DeleteStage noneStage,
+            @Param("activeStatus") Status activeStatus
     );
 }
