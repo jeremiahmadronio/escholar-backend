@@ -121,8 +121,10 @@ public class AuthService {
             throw new UnauthorizedException("Invalid email or password.");
         }
 
-        // MFA is required for ADMIN and PROVIDER only
-        if (user.getRole() == Role.ADMIN || user.getRole() == Role.PROVIDER) {
+        // MFA is required for ADMIN and PROVIDER unless explicitly disabled
+        boolean mfaRequired = (user.getRole() == Role.ADMIN || user.getRole() == Role.PROVIDER)
+                && !Boolean.FALSE.equals(user.getMfaEnabled());
+        if (mfaRequired) {
             emailMfaService.sendMfaCode(user.getEmail());
             return AuthResponse.mfaPending(user.getEmail(), user.getRole());
         }

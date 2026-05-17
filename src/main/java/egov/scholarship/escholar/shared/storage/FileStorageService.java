@@ -76,6 +76,10 @@ public class FileStorageService {
         return store(file, "providers/" + providerId + "/photos", ALLOWED_PHOTO_MIME_TYPES, MAX_PHOTO_BYTES);
     }
 
+    public String storeAdminPhoto(Long userId, MultipartFile file) {
+        return store(file, "admins/" + userId + "/photos", ALLOWED_PHOTO_MIME_TYPES, MAX_PHOTO_BYTES);
+    }
+
     public Resource loadAsResource(String relativePath) {
         try {
             Path resolved = resolveSafePath(relativePath);
