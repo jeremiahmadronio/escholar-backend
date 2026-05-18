@@ -3,6 +3,7 @@ package egov.scholarship.escholar.shared.audit.controller;
 import egov.scholarship.escholar.shared.audit.dto.AuditLogSummaryResponse;
 import egov.scholarship.escholar.shared.audit.service.AuditLogService;
 import egov.scholarship.escholar.shared.dto.ApiResponse;
+import egov.scholarship.escholar.shared.dto.PageResponse;
 import lombok.RequiredArgsConstructor;
 import org.jspecify.annotations.NullMarked;
 import org.jspecify.annotations.Nullable;
@@ -31,13 +32,13 @@ public class AdminAuditLogController {
 
     @GetMapping("/table")
     @PreAuthorize("hasRole('ADMIN')")
-    public ResponseEntity<ApiResponse<Page<AuditLogSummaryResponse>>> listAuditLogTable(
+    public ResponseEntity<ApiResponse<PageResponse<AuditLogSummaryResponse>>> listAuditLogTable(
             @RequestParam(value = "search", required = false) @Nullable String search,
             @RequestParam(value = "role", required = false) @Nullable String role,
             @PageableDefault(size = 6, sort = "createdAt", direction = Sort.Direction.DESC) Pageable pageable
     ) {
         return ResponseEntity.ok(
-                ApiResponse.ok(auditLogService.listAuditLogTable(search, role, pageable))
+                ApiResponse.ok(PageResponse.from(auditLogService.listAuditLogTable(search, role, pageable)))
         );
     }
 

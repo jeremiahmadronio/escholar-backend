@@ -13,6 +13,7 @@ import egov.scholarship.escholar.provider.service.ProviderFileService.DocumentDo
 import egov.scholarship.escholar.provider.service.ProviderFileService.LogoDownload;
 import egov.scholarship.escholar.provider.service.ProviderService;
 import egov.scholarship.escholar.shared.dto.ApiResponse;
+import egov.scholarship.escholar.shared.dto.PageResponse;
 import egov.scholarship.escholar.shared.enums.DocType;
 import jakarta.servlet.http.HttpServletRequest;
 import jakarta.validation.Valid;
@@ -69,20 +70,20 @@ public class ProviderController {
 
     @GetMapping
     @PreAuthorize("hasRole('ADMIN')")
-    public ResponseEntity<ApiResponse<Page<ProviderResponse>>> listProviders(
+    public ResponseEntity<ApiResponse<PageResponse<ProviderResponse>>> listProviders(
             @PageableDefault(size = 20) Pageable pageable
     ) {
-        return ResponseEntity.ok(ApiResponse.ok(providerService.listProviders(pageable)));
+        return ResponseEntity.ok(ApiResponse.ok(PageResponse.from(providerService.listProviders(pageable))));
     }
 
     @GetMapping("/table")
     @PreAuthorize("hasRole('ADMIN')")
-    public ResponseEntity<ApiResponse<Page<ProviderSummaryResponse>>> listProviderTable(
+    public ResponseEntity<ApiResponse<PageResponse<ProviderSummaryResponse>>> listProviderTable(
             @RequestParam(value = "search", required = false) @Nullable String search,
             @RequestParam(value = "status", required = false) @Nullable String status,
             @PageableDefault(size = 6, sort = "createdAt", direction = Sort.Direction.DESC) Pageable pageable
     ) {
-        return ResponseEntity.ok(ApiResponse.ok(providerService.listProviderTable(search, status, pageable)));
+        return ResponseEntity.ok(ApiResponse.ok(PageResponse.from(providerService.listProviderTable(search, status, pageable))));
     }
 
     @GetMapping("/{providerId}")

@@ -4,10 +4,10 @@ import egov.scholarship.escholar.archive.dto.ArchiveAccountSummaryResponse;
 import egov.scholarship.escholar.archive.dto.ArchiveStatsResponse;
 import egov.scholarship.escholar.archive.service.AdminArchiveService;
 import egov.scholarship.escholar.shared.dto.ApiResponse;
+import egov.scholarship.escholar.shared.dto.PageResponse;
 import lombok.RequiredArgsConstructor;
 import org.jspecify.annotations.NullMarked;
 import org.jspecify.annotations.Nullable;
-import org.springframework.data.domain.Page;
 import org.springframework.data.domain.Pageable;
 import org.springframework.data.domain.Sort;
 import org.springframework.data.web.PageableDefault;
@@ -34,13 +34,13 @@ public class AdminArchiveController {
 
     @GetMapping("/table")
     @PreAuthorize("hasRole('ADMIN')")
-    public ResponseEntity<ApiResponse<Page<ArchiveAccountSummaryResponse>>> listArchiveTable(
+    public ResponseEntity<ApiResponse<PageResponse<ArchiveAccountSummaryResponse>>> listArchiveTable(
             @RequestParam(value = "state", required = false) @Nullable String state,
             @RequestParam(value = "search", required = false) @Nullable String search,
             @PageableDefault(size = 6, sort = "updatedAt", direction = Sort.Direction.DESC) Pageable pageable
     ) {
         return ResponseEntity.ok(
-                ApiResponse.ok(adminArchiveService.listArchiveTable(state, search, pageable))
+                ApiResponse.ok(PageResponse.from(adminArchiveService.listArchiveTable(state, search, pageable)))
         );
     }
 }

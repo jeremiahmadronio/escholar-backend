@@ -2,6 +2,7 @@ package egov.scholarship.escholar.student.controller;
 
 import egov.scholarship.escholar.provider.dto.LockProviderRequest;
 import egov.scholarship.escholar.shared.dto.ApiResponse;
+import egov.scholarship.escholar.shared.dto.PageResponse;
 import egov.scholarship.escholar.student.dto.StudentDetailResponse;
 import egov.scholarship.escholar.student.dto.StudentSummaryResponse;
 import egov.scholarship.escholar.student.service.StudentAccountService;
@@ -38,13 +39,13 @@ public class AdminStudentController {
 
     @GetMapping("/table")
     @PreAuthorize("hasRole('ADMIN')")
-    public ResponseEntity<ApiResponse<Page<StudentSummaryResponse>>> listStudentTable(
+    public ResponseEntity<ApiResponse<PageResponse<StudentSummaryResponse>>> listStudentTable(
             @RequestParam(value = "search", required = false) @Nullable String search,
             @RequestParam(value = "loginMethod", required = false) @Nullable String loginMethod,
             @PageableDefault(size = 6, sort = "createdAt", direction = Sort.Direction.DESC) Pageable pageable
     ) {
         return ResponseEntity.ok(
-                ApiResponse.ok(studentAccountService.listStudentTable(search, loginMethod, pageable))
+                ApiResponse.ok(PageResponse.from(studentAccountService.listStudentTable(search, loginMethod, pageable)))
         );
     }
 
