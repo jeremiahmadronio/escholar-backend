@@ -1,5 +1,7 @@
 package egov.scholarship.escholar.auth.repository;
 
+import egov.scholarship.escholar.admin.dto.AdminDashboardOverviewResponse.DashboardCounts;
+import egov.scholarship.escholar.admin.dto.AdminDashboardOverviewResponse.RecentAccountItem;
 import egov.scholarship.escholar.archive.dto.ArchiveAccountSummaryResponse;
 import egov.scholarship.escholar.archive.dto.ArchiveStatsResponse;
 import egov.scholarship.escholar.auth.model.User;
@@ -167,5 +169,60 @@ public interface UserRepository extends JpaRepository<User, Long> {
             @Param("roles") Collection<Role> roles,
             @Param("noneStage") DeleteStage noneStage,
             @Param("activeStatus") Status activeStatus
+    );
+
+    @Query("""
+            SELECT new egov.scholarship.escholar.admin.dto.AdminDashboardOverviewResponse$DashboardCounts(
+                SUM(CASE WHEN u.role = :providerRole AND u.deleteStage = :noneStage AND u.deletedAt IS NULL AND u.status <> :archiveStatus THEN 1L ELSE 0L END),
+                SUM(CASE WHEN u.role = :providerRole AND u.deleteStage = :noneStage AND u.deletedAt IS NULL AND u.status = :activeStatus THEN 1L ELSE 0L END),
+                SUM(CASE WHEN u.role = :studentRole AND u.deleteStage = :noneStage AND u.deletedAt IS NULL AND u.status <> :archiveStatus THEN 1L ELSE 0L END),
+                SUM(CASE WHEN u.role = :studentRole AND u.deleteStage = :noneStage AND u.deletedAt IS NULL AND u.status = :activeStatus THEN 1L ELSE 0L END),
+                SUM(CASE WHEN u.role IN (:providerRole, :studentRole) AND u.deleteStage = :noneStage AND u.deletedAt IS NULL AND u.status = :archiveStatus THEN 1L ELSE 0L END),
+                SUM(CASE WHEN u.role IN (:providerRole, :studentRole) AND u.deleteStage = :softDeleteStage THEN 1L ELSE 0L END)
+            )
+            FROM User u
+            """)
+    DashboardCounts getDashboardCounts(
+            @Param("providerRole") Role providerRole,
+            @Param("studentRole") Role studentRole,
+            @Param("noneStage") DeleteStage noneStage,
+            @Param("softDeleteStage") DeleteStage softDeleteStage,
+            @Param("activeStatus") Status activeStatus,
+            @Param("archiveStatus") Status archiveStatus
+    );
+
+    @Query("""
+            SELECT new egov.scholarship.escholar.admin.dto.AdminDashboardOverviewResponse$RecentAccountItem(
+                u.id,
+                u.role,
+                CASE
+                    WHEN u.role = :providerRole THEN pp.organizationName
+                    WHEN u.role = :studentRole THEN TRIM(CONCAT(COALESCE(sp.firstName, ''), ' ', COALESCE(sp.lastName, '')))
+                    ELSE u.email
+                END,
+                u.email,
+                CASE
+                    WHEN u.role = :providerRole THEN pp.logoUrl
+                    WHEN u.role = :studentRole THEN sp.photoUrl
+                    ELSE NULL
+                END,
+                u.status,
+                u.createdAt
+            )
+            FROM User u
+            LEFT JOIN ProviderProfile pp ON pp.userId = u.id
+            LEFT JOIN StudentProfile sp ON sp.userId = u.id
+            WHERE u.role IN (:providerRole, :studentRole)
+              AND u.deleteStage = :noneStage
+              AND u.deletedAt IS NULL
+              AND u.status <> :archiveStatus
+            ORDER BY u.createdAt DESC
+            """)
+    List<RecentAccountItem> findRecentActiveAccounts(
+            @Param("providerRole") Role providerRole,
+            @Param("studentRole") Role studentRole,
+            @Param("noneStage") DeleteStage noneStage,
+            @Param("archiveStatus") Status archiveStatus,
+            Pageable pageable
     );
 }
