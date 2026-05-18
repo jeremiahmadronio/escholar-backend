@@ -300,8 +300,6 @@ public class AuthService {
                                 && isNotBlank(profile.getSchool())
                                 && isNotBlank(profile.getCourse())
                                 && isNotBlank(profile.getYearLevel())
-                                && isNotBlank(profile.getCity())
-                                && isNotBlank(profile.getProvince())
                 )
                 .orElse(false);
     }
