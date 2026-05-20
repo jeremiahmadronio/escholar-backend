@@ -4,6 +4,9 @@ import egov.scholarship.escholar.scholarship.model.ScholarshipPrioritySector;
 import org.springframework.data.jpa.repository.JpaRepository;
 import org.springframework.stereotype.Repository;
 
+import java.util.List;
+
 @Repository
 public interface ScholarshipPrioritySectorRepository extends JpaRepository<ScholarshipPrioritySector, Long> {
+    List<ScholarshipPrioritySector> findByScholarshipId(Long scholarshipId);
 }

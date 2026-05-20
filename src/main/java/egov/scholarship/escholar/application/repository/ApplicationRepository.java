@@ -69,4 +69,16 @@ public interface ApplicationRepository extends JpaRepository<Application, Long> 
             @Param("noneStage") DeleteStage noneStage,
             @Param("archiveStatus") Status archiveStatus
     );
+
+    @Query("""
+            SELECT a.scholarship.id,
+                   COUNT(a),
+                   SUM(CASE WHEN a.status = 'APPROVED' THEN 1L ELSE 0L END)
+            FROM Application a
+            WHERE a.scholarship.provider.userId = :providerId
+              AND a.scholarship.deletedAt IS NULL
+              AND a.status <> 'DRAFT'
+            GROUP BY a.scholarship.id
+            """)
+    List<Object[]> countApplicationMetricsByProvider(@Param("providerId") Long providerId);
 }
