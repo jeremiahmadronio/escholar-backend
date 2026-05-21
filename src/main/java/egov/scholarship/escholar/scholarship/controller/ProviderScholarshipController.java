@@ -19,6 +19,7 @@ import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.PatchMapping;
 import org.springframework.web.bind.annotation.PathVariable;
 import org.springframework.web.bind.annotation.PostMapping;
+import org.springframework.web.bind.annotation.PutMapping;
 import org.springframework.web.bind.annotation.RequestBody;
 import org.springframework.web.bind.annotation.RequestMapping;
 import org.springframework.web.bind.annotation.RestController;
@@ -71,6 +72,25 @@ public class ProviderScholarshipController {
                 : "Scholarship draft saved successfully.";
         return ResponseEntity.status(HttpStatus.CREATED)
                 .body(ApiResponse.ok(message, response));
+    }
+
+    @PutMapping("/{id}")
+    public ResponseEntity<ApiResponse<ScholarshipResponse>> updateScholarship(
+            @PathVariable Long id,
+            @Valid @RequestBody CreateScholarshipRequest request,
+            Authentication authentication,
+            HttpServletRequest httpRequest
+    ) {
+        ScholarshipResponse response = providerScholarshipService.updateScholarship(
+                id,
+                request,
+                authentication,
+                httpRequest
+        );
+        String message = Boolean.TRUE.equals(request.publish())
+                ? "Scholarship program updated and published."
+                : "Scholarship draft updated successfully.";
+        return ResponseEntity.ok(ApiResponse.ok(message, response));
     }
 
     @PatchMapping("/{id}/status")

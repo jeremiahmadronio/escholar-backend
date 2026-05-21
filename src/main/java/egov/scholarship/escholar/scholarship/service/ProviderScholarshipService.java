@@ -197,28 +197,7 @@ public class ProviderScholarshipService {
 
         Scholarship scholarship = new Scholarship();
         scholarship.setProvider(provider);
-        scholarship.setTitle(request.title().trim());
-        scholarship.setDescription(trimToNull(request.description()));
-        scholarship.setSlotsAvailable(request.slotsAvailable());
-        scholarship.setApplicationStart(request.applicationStart());
-        scholarship.setApplicationEnd(request.applicationEnd());
-        scholarship.setTuitionSubsidy(request.tuitionSubsidy());
-        scholarship.setMonthlyAllowance(request.monthlyAllowance());
-        scholarship.setBookAllowance(request.bookAllowance());
-
-        boolean enforceMinGwa = Boolean.TRUE.equals(request.enforceMinGwa());
-        scholarship.setEnforceMinGwa(enforceMinGwa);
-        scholarship.setMinGwa(enforceMinGwa ? request.minGwa() : null);
-        scholarship.setMaxHouseholdIncome(request.maxHouseholdIncome());
-        scholarship.setYearLevel(
-                request.yearLevel() != null && !request.yearLevel().isBlank()
-                        ? request.yearLevel().trim()
-                        : "ANY"
-        );
-        scholarship.setResidencyType("NATIONWIDE");
-        scholarship.setResidencyPsgcCode(null);
-        scholarship.setStatus(isPublish ? "PUBLISHED" : "DRAFT");
-        scholarship.setPublishedAt(isPublish ? LocalDateTime.now() : null);
+        applyRequestFields(scholarship, request, isPublish);
 
         Scholarship saved = scholarshipRepository.save(scholarship);
 
@@ -242,6 +221,84 @@ public class ProviderScholarshipService {
         );
 
         return toResponse(saved, savedCourses, savedSectors, savedReqs, savedPrompts);
+    }
+
+    @Transactional
+    public ScholarshipResponse updateScholarship(
+            Long id,
+            CreateScholarshipRequest request,
+            Authentication authentication,
+            HttpServletRequest httpRequest
+    ) {
+        User actor = resolveActor(authentication);
+        Scholarship scholarship = scholarshipRepository
+                .findByIdAndProviderUserIdAndDeletedAtIsNull(id, actor.getId())
+                .orElseThrow(() -> new ResourceNotFoundException("Scholarship program not found."));
+
+        boolean isPublish = Boolean.TRUE.equals(request.publish());
+        validateRequest(request, isPublish);
+
+        String oldStatus = scholarship.getStatus();
+        applyRequestFields(scholarship, request, isPublish);
+        Scholarship saved = scholarshipRepository.save(scholarship);
+
+        targetCourseRepository.deleteByScholarshipId(saved.getId());
+        prioritySectorRepository.deleteByScholarshipId(saved.getId());
+        requirementRepository.deleteByScholarshipId(saved.getId());
+        essayPromptRepository.deleteByScholarshipId(saved.getId());
+        targetCourseRepository.flush();
+        prioritySectorRepository.flush();
+        requirementRepository.flush();
+        essayPromptRepository.flush();
+
+        List<String> savedCourses = saveTargetCourses(saved, request.targetCourses());
+        List<String> savedSectors = savePrioritySectors(saved, request.prioritySectors());
+        List<RequirementResponse> savedReqs = saveRequirements(saved, request.requirements());
+        List<EssayPromptResponse> savedPrompts = saveEssayPrompts(saved, request.essayPrompts());
+
+        auditLogService.log(
+                actor,
+                "UPDATE_SCHOLARSHIP",
+                "SCHOLARSHIP",
+                saved.getId(),
+                Map.of("status", oldStatus),
+                Map.of("title", saved.getTitle(), "status", saved.getStatus()),
+                "Updated scholarship program",
+                httpRequest
+        );
+
+        return toResponse(saved, savedCourses, savedSectors, savedReqs, savedPrompts);
+    }
+
+    private void applyRequestFields(
+            Scholarship scholarship,
+            CreateScholarshipRequest request,
+            boolean isPublish
+    ) {
+        scholarship.setTitle(request.title().trim());
+        scholarship.setDescription(trimToNull(request.description()));
+        scholarship.setSlotsAvailable(request.slotsAvailable());
+        scholarship.setApplicationStart(request.applicationStart());
+        scholarship.setApplicationEnd(request.applicationEnd());
+        scholarship.setTuitionSubsidy(request.tuitionSubsidy());
+        scholarship.setMonthlyAllowance(request.monthlyAllowance());
+        scholarship.setBookAllowance(request.bookAllowance());
+
+        boolean enforceMinGwa = Boolean.TRUE.equals(request.enforceMinGwa());
+        scholarship.setEnforceMinGwa(enforceMinGwa);
+        scholarship.setMinGwa(enforceMinGwa ? request.minGwa() : null);
+        scholarship.setMaxHouseholdIncome(request.maxHouseholdIncome());
+        scholarship.setYearLevel(
+                request.yearLevel() != null && !request.yearLevel().isBlank()
+                        ? request.yearLevel().trim()
+                        : "ANY"
+        );
+        scholarship.setResidencyType("NATIONWIDE");
+        scholarship.setResidencyPsgcCode(null);
+        scholarship.setStatus(isPublish ? "PUBLISHED" : "DRAFT");
+        if (isPublish && scholarship.getPublishedAt() == null) {
+            scholarship.setPublishedAt(LocalDateTime.now());
+        }
     }
 
     @Transactional

@@ -9,4 +9,5 @@ import java.util.List;
 @Repository
 public interface ScholarshipPrioritySectorRepository extends JpaRepository<ScholarshipPrioritySector, Long> {
     List<ScholarshipPrioritySector> findByScholarshipId(Long scholarshipId);
+    void deleteByScholarshipId(Long scholarshipId);
 }

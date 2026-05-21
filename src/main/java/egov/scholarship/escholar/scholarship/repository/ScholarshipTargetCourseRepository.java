@@ -11,4 +11,5 @@ import java.util.List;
 public interface ScholarshipTargetCourseRepository extends JpaRepository<ScholarshipTargetCourse, Long> {
     List<ScholarshipTargetCourse> findByScholarshipId(Long scholarshipId);
     List<ScholarshipTargetCourse> findByScholarshipIdIn(Collection<Long> scholarshipIds);
+    void deleteByScholarshipId(Long scholarshipId);
 }

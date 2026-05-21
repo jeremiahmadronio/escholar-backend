@@ -9,4 +9,5 @@ import java.util.List;
 @Repository
 public interface ScholarshipEssayPromptRepository extends JpaRepository<ScholarshipEssayPrompt, Long> {
     List<ScholarshipEssayPrompt> findByScholarshipIdOrderBySortOrderAsc(Long scholarshipId);
+    void deleteByScholarshipId(Long scholarshipId);
 }
