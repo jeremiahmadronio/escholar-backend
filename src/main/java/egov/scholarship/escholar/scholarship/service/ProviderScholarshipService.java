@@ -43,7 +43,7 @@ import java.util.Set;
 @RequiredArgsConstructor
 public class ProviderScholarshipService {
 
-    private static final Set<String> ALLOWED_STATUS_UPDATES = Set.of("PUBLISHED", "CLOSED");
+    private static final Set<String> ALLOWED_STATUS_UPDATES = Set.of("PUBLISHED", "CLOSED", "ARCHIVED");
 
     private final UserRepository userRepository;
     private final ProviderProfileRepository providerProfileRepository;
@@ -59,7 +59,10 @@ public class ProviderScholarshipService {
     public ProviderScholarshipKpiResponse getKpis(Authentication authentication) {
         ProviderProfile provider = resolveProvider(authentication);
         List<Scholarship> scholarships = scholarshipRepository
-                .findByProviderUserIdAndDeletedAtIsNullOrderByCreatedAtDesc(provider.getUserId());
+                .findByProviderUserIdAndDeletedAtIsNullOrderByCreatedAtDesc(provider.getUserId())
+                .stream()
+                .filter(s -> !"ARCHIVED".equalsIgnoreCase(s.getStatus()))
+                .toList();
 
         long published = 0;
         long draft = 0;
@@ -69,6 +72,9 @@ public class ProviderScholarshipService {
 
         for (Scholarship s : scholarships) {
             String st = s.getStatus() != null ? s.getStatus().toUpperCase() : "DRAFT";
+            if ("ARCHIVED".equals(st)) {
+                continue;
+            }
             switch (st) {
                 case "PUBLISHED" -> published++;
                 case "PAUSED" -> paused++;
@@ -108,7 +114,10 @@ public class ProviderScholarshipService {
     public List<ProviderScholarshipSummaryResponse> listScholarships(Authentication authentication) {
         ProviderProfile provider = resolveProvider(authentication);
         List<Scholarship> scholarships = scholarshipRepository
-                .findByProviderUserIdAndDeletedAtIsNullOrderByCreatedAtDesc(provider.getUserId());
+                .findByProviderUserIdAndDeletedAtIsNullOrderByCreatedAtDesc(provider.getUserId())
+                .stream()
+                .filter(s -> !"ARCHIVED".equalsIgnoreCase(s.getStatus()))
+                .toList();
 
         if (scholarships.isEmpty()) {
             return List.of();
