@@ -81,4 +81,14 @@ public interface ApplicationRepository extends JpaRepository<Application, Long> 
             GROUP BY a.scholarship.id
             """)
     List<Object[]> countApplicationMetricsByProvider(@Param("providerId") Long providerId);
+
+    @Query("""
+            SELECT a.scholarship.id,
+                   SUM(CASE WHEN a.status = 'APPROVED' THEN 1L ELSE 0L END)
+            FROM Application a
+            WHERE a.scholarship.id IN :scholarshipIds
+              AND a.status = 'APPROVED'
+            GROUP BY a.scholarship.id
+            """)
+    List<Object[]> countApprovedSlotsByScholarshipIds(@Param("scholarshipIds") List<Long> scholarshipIds);
 }

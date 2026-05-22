@@ -19,6 +19,23 @@ public interface ScholarshipRepository extends JpaRepository<Scholarship, Long> 
     Optional<Scholarship> findByIdAndProviderUserIdAndDeletedAtIsNull(Long id, Long providerId);
 
     @Query("""
+            SELECT s
+            FROM Scholarship s
+            JOIN FETCH s.provider p
+            JOIN p.user pu
+            WHERE s.deletedAt IS NULL
+              AND s.status = 'PUBLISHED'
+              AND pu.deleteStage = :noneStage
+              AND pu.deletedAt IS NULL
+              AND pu.status <> :archiveStatus
+            ORDER BY s.publishedAt DESC, s.createdAt DESC
+            """)
+    List<Scholarship> findAllActivePublishedScholarships(
+            @Param("noneStage") DeleteStage noneStage,
+            @Param("archiveStatus") Status archiveStatus
+    );
+
+    @Query("""
             SELECT COUNT(s)
             FROM Scholarship s
             JOIN s.provider p
