@@ -8,8 +8,10 @@ import lombok.RequiredArgsConstructor;
 import org.springframework.http.ResponseEntity;
 import org.springframework.security.access.prepost.PreAuthorize;
 import org.springframework.security.core.Authentication;
+import org.springframework.web.bind.annotation.DeleteMapping;
 import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.PathVariable;
+import org.springframework.web.bind.annotation.PostMapping;
 import org.springframework.web.bind.annotation.RequestMapping;
 import org.springframework.web.bind.annotation.RestController;
 
@@ -32,6 +34,15 @@ public class StudentScholarshipController {
         );
     }
 
+    @GetMapping("/saved")
+    public ResponseEntity<ApiResponse<List<StudentScholarshipSummaryResponse>>> listSavedScholarships(
+            Authentication authentication
+    ) {
+        return ResponseEntity.ok(
+                ApiResponse.ok(studentScholarshipService.listSavedScholarships(authentication.getName()))
+        );
+    }
+
     @GetMapping("/{id}")
     public ResponseEntity<ApiResponse<StudentScholarshipDetailResponse>> getScholarshipDetails(
             @PathVariable Long id,
@@ -40,5 +51,23 @@ public class StudentScholarshipController {
         return ResponseEntity.ok(
                 ApiResponse.ok(studentScholarshipService.getScholarshipDetails(id, authentication.getName()))
         );
+    }
+
+    @PostMapping("/{id}/save")
+    public ResponseEntity<ApiResponse<Void>> saveScholarship(
+            @PathVariable Long id,
+            Authentication authentication
+    ) {
+        studentScholarshipService.saveScholarship(id, authentication.getName());
+        return ResponseEntity.ok(ApiResponse.okMessage("Scholarship saved."));
+    }
+
+    @DeleteMapping("/{id}/save")
+    public ResponseEntity<ApiResponse<Void>> unsaveScholarship(
+            @PathVariable Long id,
+            Authentication authentication
+    ) {
+        studentScholarshipService.unsaveScholarship(id, authentication.getName());
+        return ResponseEntity.ok(ApiResponse.okMessage("Scholarship removed from saved."));
     }
 }

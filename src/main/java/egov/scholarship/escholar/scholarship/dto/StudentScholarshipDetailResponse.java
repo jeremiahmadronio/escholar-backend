@@ -33,6 +33,7 @@ public record StudentScholarshipDetailResponse(
         boolean eligible,
         int matchScore,
         List<String> matchReasons,
-        List<String> ineligibleReasons
+        List<String> ineligibleReasons,
+        boolean saved
 ) {
 }

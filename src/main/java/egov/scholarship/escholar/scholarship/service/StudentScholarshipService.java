@@ -7,9 +7,11 @@ import egov.scholarship.escholar.scholarship.dto.ScholarshipResponse.EssayPrompt
 import egov.scholarship.escholar.scholarship.dto.ScholarshipResponse.RequirementResponse;
 import egov.scholarship.escholar.scholarship.dto.StudentScholarshipDetailResponse;
 import egov.scholarship.escholar.scholarship.dto.StudentScholarshipSummaryResponse;
+import egov.scholarship.escholar.scholarship.model.SavedScholarship;
 import egov.scholarship.escholar.scholarship.model.Scholarship;
 import egov.scholarship.escholar.scholarship.model.ScholarshipPrioritySector;
 import egov.scholarship.escholar.scholarship.model.ScholarshipTargetCourse;
+import egov.scholarship.escholar.scholarship.repository.SavedScholarshipRepository;
 import egov.scholarship.escholar.scholarship.repository.ScholarshipEssayPromptRepository;
 import egov.scholarship.escholar.scholarship.repository.ScholarshipPrioritySectorRepository;
 import egov.scholarship.escholar.scholarship.repository.ScholarshipRepository;
@@ -32,6 +34,7 @@ import java.util.HashMap;
 import java.util.List;
 import java.util.Locale;
 import java.util.Map;
+import java.util.Set;
 
 @Service
 @RequiredArgsConstructor
@@ -60,13 +63,11 @@ public class StudentScholarshipService {
     private final ScholarshipRequirementRepository requirementRepository;
     private final ScholarshipEssayPromptRepository essayPromptRepository;
     private final ApplicationRepository applicationRepository;
+    private final SavedScholarshipRepository savedScholarshipRepository;
 
     @Transactional(readOnly = true)
     public List<StudentScholarshipSummaryResponse> browseScholarships(String studentEmail) {
-        User studentUser = userRepository
-                .findByEmailIgnoreCaseAndDeleteStageNot(studentEmail, DeleteStage.HARD_DELETE)
-                .orElseThrow(() -> new ResourceNotFoundException("Student user not found."));
-
+        User studentUser = findStudentUser(studentEmail);
         StudentProfile student = studentProfileRepository.findById(studentUser.getId())
                 .orElse(null);
 
@@ -78,42 +79,8 @@ public class StudentScholarshipService {
             return List.of();
         }
 
-        List<Long> ids = published.stream().map(Scholarship::getId).toList();
-        Map<Long, List<String>> coursesByScholarship = new HashMap<>();
-        for (ScholarshipTargetCourse tc : targetCourseRepository.findByScholarshipIdIn(ids)) {
-            coursesByScholarship
-                    .computeIfAbsent(tc.getScholarship().getId(), k -> new ArrayList<>())
-                    .add(tc.getCourseGroup());
-        }
-
-        Map<Long, List<String>> sectorsByScholarship = new HashMap<>();
-        for (ScholarshipPrioritySector ps : prioritySectorRepository.findAll()) {
-            if (ids.contains(ps.getScholarship().getId())) {
-                sectorsByScholarship
-                        .computeIfAbsent(ps.getScholarship().getId(), k -> new ArrayList<>())
-                        .add(ps.getSector());
-            }
-        }
-
-        Map<Long, Long> approvedByScholarship = new HashMap<>();
-        for (Object[] row : applicationRepository.countApprovedSlotsByScholarshipIds(ids)) {
-            Long scholarshipId = ((Number) row[0]).longValue();
-            long approvedCount = row[1] != null ? ((Number) row[1]).longValue() : 0L;
-            approvedByScholarship.put(scholarshipId, approvedCount);
-        }
-
-        LocalDate today = LocalDate.now();
-        List<StudentScholarshipSummaryResponse> results = new ArrayList<>(published.size());
-
-        for (Scholarship s : published) {
-            List<String> targetCourses = coursesByScholarship.getOrDefault(s.getId(), List.of());
-            List<String> prioritySectors = sectorsByScholarship.getOrDefault(s.getId(), List.of());
-            long approved = approvedByScholarship.getOrDefault(s.getId(), 0L);
-            long slotsAvailable = s.getSlotsAvailable() != null ? s.getSlotsAvailable() : 0L;
-            long slotsLeft = slotsAvailable > 0 ? Math.max(0L, slotsAvailable - approved) : 0L;
-
-            results.add(evaluateAndScore(s, student, targetCourses, prioritySectors, slotsLeft, today));
-        }
+        Set<Long> savedIds = savedScholarshipRepository.findSavedScholarshipIdsByStudentId(studentUser.getId());
+        List<StudentScholarshipSummaryResponse> results = buildSummaries(published, student, savedIds);
 
         results.sort(
                 Comparator.comparing(StudentScholarshipSummaryResponse::eligible).reversed()
@@ -128,20 +95,50 @@ public class StudentScholarshipService {
     }
 
     @Transactional(readOnly = true)
-    public StudentScholarshipDetailResponse getScholarshipDetails(Long id, String studentEmail) {
-        User studentUser = userRepository
-                .findByEmailIgnoreCaseAndDeleteStageNot(studentEmail, DeleteStage.HARD_DELETE)
-                .orElseThrow(() -> new ResourceNotFoundException("Student user not found."));
-
+    public List<StudentScholarshipSummaryResponse> listSavedScholarships(String studentEmail) {
+        User studentUser = findStudentUser(studentEmail);
         StudentProfile student = studentProfileRepository.findById(studentUser.getId())
                 .orElse(null);
 
-        Scholarship s = scholarshipRepository.findById(id)
-                .filter(item -> item.getDeletedAt() == null && "PUBLISHED".equalsIgnoreCase(item.getStatus()))
-                .filter(item -> item.getProvider().getUser().getDeleteStage() == DeleteStage.NONE
-                        && item.getProvider().getUser().getDeletedAt() == null
-                        && item.getProvider().getUser().getStatus() != Status.ARCHIVE)
-                .orElseThrow(() -> new ResourceNotFoundException("Scholarship program not found."));
+        List<Scholarship> savedScholarships = savedScholarshipRepository
+                .findByStudentIdWithScholarshipOrderByCreatedAtDesc(studentUser.getId())
+                .stream()
+                .map(SavedScholarship::getScholarship)
+                .filter(this::isActivePublished)
+                .toList();
+
+        if (savedScholarships.isEmpty()) {
+            return List.of();
+        }
+
+        Set<Long> savedIds = savedScholarships.stream()
+                .map(Scholarship::getId)
+                .collect(java.util.stream.Collectors.toSet());
+        return buildSummaries(savedScholarships, student, savedIds);
+    }
+
+    @Transactional
+    public void saveScholarship(Long scholarshipId, String studentEmail) {
+        User studentUser = findStudentUser(studentEmail);
+        Scholarship scholarship = findActivePublishedScholarship(scholarshipId);
+        if (!savedScholarshipRepository.existsByStudentIdAndScholarshipId(studentUser.getId(), scholarship.getId())) {
+            savedScholarshipRepository.save(new SavedScholarship(studentUser, scholarship));
+        }
+    }
+
+    @Transactional
+    public void unsaveScholarship(Long scholarshipId, String studentEmail) {
+        User studentUser = findStudentUser(studentEmail);
+        savedScholarshipRepository.deleteByStudentIdAndScholarshipId(studentUser.getId(), scholarshipId);
+    }
+
+    @Transactional(readOnly = true)
+    public StudentScholarshipDetailResponse getScholarshipDetails(Long id, String studentEmail) {
+        User studentUser = findStudentUser(studentEmail);
+        StudentProfile student = studentProfileRepository.findById(studentUser.getId())
+                .orElse(null);
+
+        Scholarship s = findActivePublishedScholarship(id);
 
         List<String> targetCourses = targetCourseRepository.findByScholarshipId(s.getId())
                 .stream()
@@ -180,13 +177,18 @@ public class StudentScholarshipService {
         long slotsAvailable = s.getSlotsAvailable() != null ? s.getSlotsAvailable() : 0L;
         long slotsLeft = slotsAvailable > 0 ? Math.max(0L, slotsAvailable - approved) : 0L;
 
+        boolean saved = savedScholarshipRepository.existsByStudentIdAndScholarshipId(
+                studentUser.getId(),
+                s.getId()
+        );
         StudentScholarshipSummaryResponse evaluated = evaluateAndScore(
                 s,
                 student,
                 targetCourses,
                 prioritySectors,
                 slotsLeft,
-                LocalDate.now()
+                LocalDate.now(),
+                saved
         );
 
         return new StudentScholarshipDetailResponse(
@@ -215,8 +217,80 @@ public class StudentScholarshipService {
                 evaluated.eligible(),
                 evaluated.matchScore(),
                 evaluated.matchReasons(),
-                evaluated.ineligibleReasons()
+                evaluated.ineligibleReasons(),
+                evaluated.saved()
         );
+    }
+
+    private User findStudentUser(String studentEmail) {
+        return userRepository
+                .findByEmailIgnoreCaseAndDeleteStageNot(studentEmail, DeleteStage.HARD_DELETE)
+                .orElseThrow(() -> new ResourceNotFoundException("Student user not found."));
+    }
+
+    private Scholarship findActivePublishedScholarship(Long id) {
+        return scholarshipRepository.findById(id)
+                .filter(this::isActivePublished)
+                .orElseThrow(() -> new ResourceNotFoundException("Scholarship program not found."));
+    }
+
+    private boolean isActivePublished(Scholarship item) {
+        return item.getDeletedAt() == null
+                && "PUBLISHED".equalsIgnoreCase(item.getStatus())
+                && item.getProvider().getUser().getDeleteStage() == DeleteStage.NONE
+                && item.getProvider().getUser().getDeletedAt() == null
+                && item.getProvider().getUser().getStatus() != Status.ARCHIVE;
+    }
+
+    private List<StudentScholarshipSummaryResponse> buildSummaries(
+            List<Scholarship> scholarships,
+            StudentProfile student,
+            Set<Long> savedIds
+    ) {
+        List<Long> ids = scholarships.stream().map(Scholarship::getId).toList();
+        Map<Long, List<String>> coursesByScholarship = new HashMap<>();
+        for (ScholarshipTargetCourse tc : targetCourseRepository.findByScholarshipIdIn(ids)) {
+            coursesByScholarship
+                    .computeIfAbsent(tc.getScholarship().getId(), k -> new ArrayList<>())
+                    .add(tc.getCourseGroup());
+        }
+
+        Map<Long, List<String>> sectorsByScholarship = new HashMap<>();
+        for (ScholarshipPrioritySector ps : prioritySectorRepository.findAll()) {
+            if (ids.contains(ps.getScholarship().getId())) {
+                sectorsByScholarship
+                        .computeIfAbsent(ps.getScholarship().getId(), k -> new ArrayList<>())
+                        .add(ps.getSector());
+            }
+        }
+
+        Map<Long, Long> approvedByScholarship = new HashMap<>();
+        for (Object[] row : applicationRepository.countApprovedSlotsByScholarshipIds(ids)) {
+            Long scholarshipId = ((Number) row[0]).longValue();
+            long approvedCount = row[1] != null ? ((Number) row[1]).longValue() : 0L;
+            approvedByScholarship.put(scholarshipId, approvedCount);
+        }
+
+        LocalDate today = LocalDate.now();
+        List<StudentScholarshipSummaryResponse> results = new ArrayList<>(scholarships.size());
+        for (Scholarship s : scholarships) {
+            List<String> targetCourses = coursesByScholarship.getOrDefault(s.getId(), List.of());
+            List<String> prioritySectors = sectorsByScholarship.getOrDefault(s.getId(), List.of());
+            long approved = approvedByScholarship.getOrDefault(s.getId(), 0L);
+            long slotsAvailable = s.getSlotsAvailable() != null ? s.getSlotsAvailable() : 0L;
+            long slotsLeft = slotsAvailable > 0 ? Math.max(0L, slotsAvailable - approved) : 0L;
+
+            results.add(evaluateAndScore(
+                    s,
+                    student,
+                    targetCourses,
+                    prioritySectors,
+                    slotsLeft,
+                    today,
+                    savedIds.contains(s.getId())
+            ));
+        }
+        return results;
     }
 
     private StudentScholarshipSummaryResponse evaluateAndScore(
@@ -225,7 +299,8 @@ public class StudentScholarshipService {
             List<String> targetCourses,
             List<String> prioritySectors,
             long slotsLeft,
-            LocalDate today
+            LocalDate today,
+            boolean saved
     ) {
         List<String> matchReasons = new ArrayList<>();
         List<String> ineligibleReasons = new ArrayList<>();
@@ -283,7 +358,8 @@ public class StudentScholarshipService {
                 eligible,
                 matchScore,
                 matchReasons,
-                ineligibleReasons
+                ineligibleReasons,
+                saved
         );
     }
 
