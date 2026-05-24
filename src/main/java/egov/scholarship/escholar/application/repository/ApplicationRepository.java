@@ -10,6 +10,7 @@ import org.springframework.stereotype.Repository;
 
 import java.time.LocalDateTime;
 import java.util.List;
+import java.util.Set;
 
 @Repository
 public interface ApplicationRepository extends JpaRepository<Application, Long> {
@@ -91,4 +92,9 @@ public interface ApplicationRepository extends JpaRepository<Application, Long> 
             GROUP BY a.scholarship.id
             """)
     List<Object[]> countApprovedSlotsByScholarshipIds(@Param("scholarshipIds") List<Long> scholarshipIds);
+
+    boolean existsByScholarshipIdAndStudentUserIdAndDeletedAtIsNull(Long scholarshipId, Long studentId);
+
+    @Query("SELECT a.scholarship.id FROM Application a WHERE a.student.userId = :studentId AND a.deletedAt IS NULL")
+    Set<Long> findAppliedScholarshipIdsByStudentId(@Param("studentId") Long studentId);
 }

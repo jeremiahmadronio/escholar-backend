@@ -44,6 +44,7 @@ public class SecurityConfig {
                         .requestMatchers(HttpMethod.GET, "/api/providers/*/logo").permitAll()
                         .requestMatchers(HttpMethod.GET, "/api/provider/settings/logo/*").permitAll()
                         .requestMatchers(HttpMethod.GET, "/api/admin/settings/photo/*").permitAll()
+                        .requestMatchers(HttpMethod.GET, "/api/student/settings/photo/*").permitAll()
                         .requestMatchers(
                                 "/api/auth/**",
                                 "/swagger-ui/**",

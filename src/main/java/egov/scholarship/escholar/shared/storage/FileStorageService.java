@@ -28,7 +28,7 @@ import java.util.UUID;
 @Service
 public class FileStorageService {
 
-    private static final long MAX_DOCUMENT_BYTES = 10L * 1024 * 1024; // 10 MB
+    private static final long MAX_DOCUMENT_BYTES = 5L * 1024 * 1024; // 5 MB
     private static final long MAX_PHOTO_BYTES = 5L * 1024 * 1024;      // 5 MB
 
     private static final Set<String> ALLOWED_DOCUMENT_MIME_TYPES = Set.of(
@@ -78,6 +78,14 @@ public class FileStorageService {
 
     public String storeAdminPhoto(Long userId, MultipartFile file) {
         return store(file, "admins/" + userId + "/photos", ALLOWED_PHOTO_MIME_TYPES, MAX_PHOTO_BYTES);
+    }
+
+    public String storeStudentPhoto(Long userId, MultipartFile file) {
+        return store(file, "students/" + userId + "/photos", ALLOWED_PHOTO_MIME_TYPES, MAX_PHOTO_BYTES);
+    }
+
+    public String storeApplicationDocument(Long applicationId, MultipartFile file) {
+        return store(file, "applications/" + applicationId + "/documents", ALLOWED_DOCUMENT_MIME_TYPES, MAX_DOCUMENT_BYTES);
     }
 
     public Resource loadAsResource(String relativePath) {

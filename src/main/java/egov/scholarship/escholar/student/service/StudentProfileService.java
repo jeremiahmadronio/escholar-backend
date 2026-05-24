@@ -5,6 +5,7 @@ import egov.scholarship.escholar.auth.repository.UserRepository;
 import egov.scholarship.escholar.shared.enums.DeleteStage;
 import egov.scholarship.escholar.shared.exception.ResourceNotFoundException;
 import egov.scholarship.escholar.student.dto.StudentProfileSetupRequest;
+import egov.scholarship.escholar.student.dto.StudentProfileSummaryResponse;
 import egov.scholarship.escholar.student.model.StudentProfile;
 import egov.scholarship.escholar.student.repository.StudentProfileRepository;
 import lombok.RequiredArgsConstructor;
@@ -17,6 +18,29 @@ public class StudentProfileService {
 
     private final UserRepository userRepository;
     private final StudentProfileRepository studentProfileRepository;
+
+    @Transactional(readOnly = true)
+    public StudentProfileSummaryResponse getMyProfileSummary(String email) {
+        User user = userRepository.findByEmailIgnoreCaseAndDeleteStageNot(email, DeleteStage.HARD_DELETE)
+                .orElseThrow(() -> new ResourceNotFoundException("User not found"));
+
+        StudentProfile profile = studentProfileRepository.findById(user.getId())
+                .orElseThrow(() -> new ResourceNotFoundException("Student profile not found."));
+
+        StringBuilder fullName = new StringBuilder();
+        fullName.append(profile.getLastName().trim()).append(", ").append(profile.getFirstName().trim());
+        if (profile.getMiddleName() != null && !profile.getMiddleName().isBlank()) {
+            fullName.append(" ").append(profile.getMiddleName().trim());
+        }
+
+        return new StudentProfileSummaryResponse(
+                fullName.toString(),
+                profile.getGpa(),
+                profile.getSchool(),
+                profile.getCourse(),
+                profile.getYearLevel()
+        );
+    }
 
     @Transactional
     public void completeProfileSetup(String email, StudentProfileSetupRequest request) {

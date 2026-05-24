@@ -78,6 +78,21 @@ public class Application {
     @Column(name = "gwa_checked_at")
     private LocalDateTime gwaCheckedAt;
 
+    @Column(name = "extracted_name", length = 200)
+    private String extractedName;
+
+    @Column(name = "extracted_school", length = 200)
+    private String extractedSchool;
+
+    @Column(name = "extracted_course", length = 150)
+    private String extractedCourse;
+
+    @Column(name = "extracted_year_level", length = 50)
+    private String extractedYearLevel;
+
+    @Column(name = "match_priority", nullable = false, length = 20)
+    private String matchPriority = "NEEDS_REVIEW";
+
     @ManyToOne(fetch = FetchType.LAZY)
     @JoinColumn(name = "reviewed_by")
     private User reviewedBy;

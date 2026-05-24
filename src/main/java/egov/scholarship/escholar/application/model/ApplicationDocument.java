@@ -50,9 +50,12 @@ public class ApplicationDocument {
     @JoinColumn(name = "application_id", nullable = false)
     private Application application;
 
-    @ManyToOne(fetch = FetchType.LAZY, optional = false)
-    @JoinColumn(name = "requirement_id", nullable = false)
+    @ManyToOne(fetch = FetchType.LAZY)
+    @JoinColumn(name = "requirement_id")
     private ScholarshipRequirement requirement;
+
+    @Column(name = "doc_category", nullable = false, length = 30)
+    private String docCategory = "REQUIREMENT";
 
     @Column(name = "original_filename", nullable = false, length = 255)
     private String originalFilename;

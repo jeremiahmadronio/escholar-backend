@@ -49,6 +49,9 @@ public class StudentProfile {
     @Column(name = "last_name", nullable = false, length = 100)
     private String lastName;
 
+    @Column(name = "suffix", length = 20)
+    private String suffix;
+
     @Convert(converter = AesLocalDateConverter.class)
     @Column(name = "birthdate", length = 255)
     private LocalDate birthdate;

@@ -80,7 +80,8 @@ public class StudentScholarshipService {
         }
 
         Set<Long> savedIds = savedScholarshipRepository.findSavedScholarshipIdsByStudentId(studentUser.getId());
-        List<StudentScholarshipSummaryResponse> results = buildSummaries(published, student, savedIds);
+        Set<Long> appliedIds = applicationRepository.findAppliedScholarshipIdsByStudentId(studentUser.getId());
+        List<StudentScholarshipSummaryResponse> results = buildSummaries(published, student, savedIds, appliedIds);
 
         results.sort(
                 Comparator.comparing(StudentScholarshipSummaryResponse::eligible).reversed()
@@ -114,7 +115,8 @@ public class StudentScholarshipService {
         Set<Long> savedIds = savedScholarships.stream()
                 .map(Scholarship::getId)
                 .collect(java.util.stream.Collectors.toSet());
-        return buildSummaries(savedScholarships, student, savedIds);
+        Set<Long> appliedIds = applicationRepository.findAppliedScholarshipIdsByStudentId(studentUser.getId());
+        return buildSummaries(savedScholarships, student, savedIds, appliedIds);
     }
 
     @Transactional
@@ -181,6 +183,10 @@ public class StudentScholarshipService {
                 studentUser.getId(),
                 s.getId()
         );
+        boolean applied = applicationRepository.existsByScholarshipIdAndStudentUserIdAndDeletedAtIsNull(
+                s.getId(),
+                studentUser.getId()
+        );
         StudentScholarshipSummaryResponse evaluated = evaluateAndScore(
                 s,
                 student,
@@ -188,7 +194,8 @@ public class StudentScholarshipService {
                 prioritySectors,
                 slotsLeft,
                 LocalDate.now(),
-                saved
+                saved,
+                applied
         );
 
         return new StudentScholarshipDetailResponse(
@@ -218,8 +225,33 @@ public class StudentScholarshipService {
                 evaluated.matchScore(),
                 evaluated.matchReasons(),
                 evaluated.ineligibleReasons(),
-                evaluated.saved()
+                evaluated.saved(),
+                evaluated.applied()
         );
+    }
+
+    public List<String> getIneligibilityReasonsForApplication(Scholarship s, StudentProfile student) {
+        List<String> targetCourses = targetCourseRepository.findByScholarshipId(s.getId())
+                .stream()
+                .map(ScholarshipTargetCourse::getCourseGroup)
+                .toList();
+        long approved = 0L;
+        for (Object[] row : applicationRepository.countApprovedSlotsByScholarshipIds(List.of(s.getId()))) {
+            approved = row[1] != null ? ((Number) row[1]).longValue() : 0L;
+        }
+        long slotsAvailable = s.getSlotsAvailable() != null ? s.getSlotsAvailable() : 0L;
+        long slotsLeft = slotsAvailable > 0 ? Math.max(0L, slotsAvailable - approved) : 0L;
+
+        return evaluateAndScore(
+                s,
+                student,
+                targetCourses,
+                List.of(),
+                slotsLeft,
+                LocalDate.now(),
+                false,
+                false
+        ).ineligibleReasons();
     }
 
     private User findStudentUser(String studentEmail) {
@@ -245,7 +277,8 @@ public class StudentScholarshipService {
     private List<StudentScholarshipSummaryResponse> buildSummaries(
             List<Scholarship> scholarships,
             StudentProfile student,
-            Set<Long> savedIds
+            Set<Long> savedIds,
+            Set<Long> appliedIds
     ) {
         List<Long> ids = scholarships.stream().map(Scholarship::getId).toList();
         Map<Long, List<String>> coursesByScholarship = new HashMap<>();
@@ -287,7 +320,8 @@ public class StudentScholarshipService {
                     prioritySectors,
                     slotsLeft,
                     today,
-                    savedIds.contains(s.getId())
+                    savedIds.contains(s.getId()),
+                    appliedIds.contains(s.getId())
             ));
         }
         return results;
@@ -300,7 +334,8 @@ public class StudentScholarshipService {
             List<String> prioritySectors,
             long slotsLeft,
             LocalDate today,
-            boolean saved
+            boolean saved,
+            boolean applied
     ) {
         List<String> matchReasons = new ArrayList<>();
         List<String> ineligibleReasons = new ArrayList<>();
@@ -359,7 +394,8 @@ public class StudentScholarshipService {
                 matchScore,
                 matchReasons,
                 ineligibleReasons,
-                saved
+                saved,
+                applied
         );
     }
 
