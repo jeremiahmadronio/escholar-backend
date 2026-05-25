@@ -78,7 +78,8 @@ public interface ApplicationRepository extends JpaRepository<Application, Long> 
             FROM Application a
             WHERE a.scholarship.provider.userId = :providerId
               AND a.scholarship.deletedAt IS NULL
-              AND a.status <> 'DRAFT'
+              AND a.deletedAt IS NULL
+              AND a.status NOT IN ('DRAFT', 'CANCELLED')
             GROUP BY a.scholarship.id
             """)
     List<Object[]> countApplicationMetricsByProvider(@Param("providerId") Long providerId);
@@ -93,8 +94,23 @@ public interface ApplicationRepository extends JpaRepository<Application, Long> 
             """)
     List<Object[]> countApprovedSlotsByScholarshipIds(@Param("scholarshipIds") List<Long> scholarshipIds);
 
-    boolean existsByScholarshipIdAndStudentUserIdAndDeletedAtIsNull(Long scholarshipId, Long studentId);
+    boolean existsByScholarshipIdAndStudentUserIdAndDeletedAtIsNullAndStatusNot(
+            Long scholarshipId,
+            Long studentId,
+            String status
+    );
 
-    @Query("SELECT a.scholarship.id FROM Application a WHERE a.student.userId = :studentId AND a.deletedAt IS NULL")
+    @Query("SELECT a.scholarship.id FROM Application a WHERE a.student.userId = :studentId AND a.deletedAt IS NULL AND a.status <> 'CANCELLED'")
     Set<Long> findAppliedScholarshipIdsByStudentId(@Param("studentId") Long studentId);
+
+    @Query("""
+            SELECT a FROM Application a
+            JOIN FETCH a.scholarship s
+            JOIN FETCH s.provider p
+            WHERE a.student.userId = :studentId
+              AND a.deletedAt IS NULL
+              AND s.deletedAt IS NULL
+            ORDER BY COALESCE(a.submittedAt, a.createdAt) DESC
+            """)
+    List<Application> findByStudentIdWithScholarship(@Param("studentId") Long studentId);
 }

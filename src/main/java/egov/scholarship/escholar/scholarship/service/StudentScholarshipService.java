@@ -183,10 +183,12 @@ public class StudentScholarshipService {
                 studentUser.getId(),
                 s.getId()
         );
-        boolean applied = applicationRepository.existsByScholarshipIdAndStudentUserIdAndDeletedAtIsNull(
-                s.getId(),
-                studentUser.getId()
-        );
+        boolean applied = applicationRepository
+                .existsByScholarshipIdAndStudentUserIdAndDeletedAtIsNullAndStatusNot(
+                        s.getId(),
+                        studentUser.getId(),
+                        "CANCELLED"
+                );
         StudentScholarshipSummaryResponse evaluated = evaluateAndScore(
                 s,
                 student,

@@ -169,15 +169,22 @@ public class TorVerificationService {
             }
         }
 
-        if (!containsSignificantTokens(lowerText, student.getSchool())) {
+        boolean schoolMatched = containsSignificantTokens(lowerText, student.getSchool());
+        if (!schoolMatched) {
             mismatchNotes.add("Enrolled school could not be matched on TOR");
         }
-        if (!containsSignificantTokens(lowerText, student.getCourse())) {
+        boolean courseMatched = containsSignificantTokens(lowerText, student.getCourse());
+        if (!courseMatched) {
             mismatchNotes.add("Course/program could not be matched on TOR");
         }
-        if (!matchesYearLevel(lowerText, student.getYearLevel())) {
+        boolean yearMatched = matchesYearLevel(lowerText, student.getYearLevel());
+        if (!yearMatched) {
             mismatchNotes.add("Year level could not be matched on TOR");
         }
+
+        String resolvedSchool = extractedSchool != null ? extractedSchool : (schoolMatched ? student.getSchool() : null);
+        String resolvedCourse = extractedCourse != null ? extractedCourse : (courseMatched ? student.getCourse() : null);
+        String resolvedYearLevel = extractedYearLevel != null ? extractedYearLevel : (yearMatched ? student.getYearLevel() : null);
 
         if (mismatchNotes.isEmpty()) {
             return new TorVerificationResponse(
@@ -187,9 +194,9 @@ public class TorVerificationService {
                     "TOR verified — Name, GWA, and academic details match your profile.",
                     extractedName,
                     extractedGwa,
-                    extractedSchool != null ? extractedSchool : student.getSchool(),
-                    extractedCourse != null ? extractedCourse : student.getCourse(),
-                    extractedYearLevel != null ? extractedYearLevel : student.getYearLevel(),
+                    resolvedSchool,
+                    resolvedCourse,
+                    resolvedYearLevel,
                     List.of()
             );
         }
@@ -201,9 +208,9 @@ public class TorVerificationService {
                 "Name & GWA verified. Some profile details could not be auto-matched and will be flagged for provider review.",
                 extractedName,
                 extractedGwa,
-                extractedSchool,
-                extractedCourse,
-                extractedYearLevel,
+                resolvedSchool,
+                resolvedCourse,
+                resolvedYearLevel,
                 mismatchNotes
         );
     }

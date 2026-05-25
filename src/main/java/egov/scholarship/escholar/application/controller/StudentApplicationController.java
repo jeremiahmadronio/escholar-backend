@@ -1,14 +1,21 @@
 package egov.scholarship.escholar.application.controller;
 
+import egov.scholarship.escholar.application.dto.StudentApplicationDetailResponse;
+import egov.scholarship.escholar.application.dto.StudentApplicationStatsResponse;
 import egov.scholarship.escholar.application.dto.StudentApplicationSubmitResponse;
+import egov.scholarship.escholar.application.dto.StudentApplicationSummaryResponse;
 import egov.scholarship.escholar.application.dto.TorVerificationResponse;
 import egov.scholarship.escholar.application.service.StudentApplicationService;
 import egov.scholarship.escholar.shared.dto.ApiResponse;
 import lombok.RequiredArgsConstructor;
+import org.springframework.core.io.Resource;
+import org.springframework.http.HttpHeaders;
 import org.springframework.http.MediaType;
 import org.springframework.http.ResponseEntity;
 import org.springframework.security.access.prepost.PreAuthorize;
 import org.springframework.security.core.Authentication;
+import org.springframework.web.bind.annotation.GetMapping;
+import org.springframework.web.bind.annotation.PatchMapping;
 import org.springframework.web.bind.annotation.PathVariable;
 import org.springframework.web.bind.annotation.PostMapping;
 import org.springframework.web.bind.annotation.RequestMapping;
@@ -26,6 +33,65 @@ import java.util.List;
 public class StudentApplicationController {
 
     private final StudentApplicationService studentApplicationService;
+
+    @GetMapping("/stats")
+    public ResponseEntity<ApiResponse<StudentApplicationStatsResponse>> getMyApplicationStats(
+            Authentication authentication
+    ) {
+        return ResponseEntity.ok(
+                ApiResponse.ok(studentApplicationService.getMyApplicationStats(authentication.getName()))
+        );
+    }
+
+    @GetMapping
+    public ResponseEntity<ApiResponse<List<StudentApplicationSummaryResponse>>> listMyApplications(
+            Authentication authentication
+    ) {
+        return ResponseEntity.ok(
+                ApiResponse.ok(studentApplicationService.listMyApplications(authentication.getName()))
+        );
+    }
+
+    @GetMapping("/{applicationId}")
+    public ResponseEntity<ApiResponse<StudentApplicationDetailResponse>> getMyApplicationDetails(
+            @PathVariable Long applicationId,
+            Authentication authentication
+    ) {
+        return ResponseEntity.ok(
+                ApiResponse.ok(
+                        studentApplicationService.getMyApplicationDetails(applicationId, authentication.getName())
+                )
+        );
+    }
+
+    @GetMapping("/{applicationId}/documents/{documentId}")
+    public ResponseEntity<Resource> downloadMyApplicationDocument(
+            @PathVariable Long applicationId,
+            @PathVariable Long documentId,
+            Authentication authentication
+    ) {
+        StudentApplicationService.DocumentDownload download = studentApplicationService.loadMyApplicationDocument(
+                applicationId,
+                documentId,
+                authentication.getName()
+        );
+        return ResponseEntity.ok()
+                .contentType(download.mediaType())
+                .header(
+                        HttpHeaders.CONTENT_DISPOSITION,
+                        "inline; filename=\"" + download.filename().replace("\"", "") + "\""
+                )
+                .body(download.resource());
+    }
+
+    @PatchMapping("/{applicationId}/cancel")
+    public ResponseEntity<ApiResponse<Void>> cancelApplication(
+            @PathVariable Long applicationId,
+            Authentication authentication
+    ) {
+        studentApplicationService.cancelMyApplication(applicationId, authentication.getName());
+        return ResponseEntity.ok(ApiResponse.okMessage("Application cancelled."));
+    }
 
     @PostMapping(value = "/{scholarshipId}/verify-tor", consumes = MediaType.MULTIPART_FORM_DATA_VALUE)
     public ResponseEntity<ApiResponse<TorVerificationResponse>> verifyTor(

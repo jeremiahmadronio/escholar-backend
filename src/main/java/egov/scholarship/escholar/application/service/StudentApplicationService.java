@@ -2,11 +2,15 @@ package egov.scholarship.escholar.application.service;
 
 import com.fasterxml.jackson.core.type.TypeReference;
 import com.fasterxml.jackson.databind.ObjectMapper;
+import egov.scholarship.escholar.application.dto.StudentApplicationDetailResponse;
+import egov.scholarship.escholar.application.dto.StudentApplicationStatsResponse;
 import egov.scholarship.escholar.application.dto.StudentApplicationSubmitResponse;
+import egov.scholarship.escholar.application.dto.StudentApplicationSummaryResponse;
 import egov.scholarship.escholar.application.dto.TorVerificationResponse;
 import egov.scholarship.escholar.application.model.Application;
 import egov.scholarship.escholar.application.model.ApplicationDocument;
 import egov.scholarship.escholar.application.model.ApplicationEssayAnswer;
+import egov.scholarship.escholar.application.model.ApplicationStatus;
 import egov.scholarship.escholar.application.repository.ApplicationDocumentRepository;
 import egov.scholarship.escholar.application.repository.ApplicationEssayAnswerRepository;
 import egov.scholarship.escholar.application.repository.ApplicationRepository;
@@ -28,6 +32,8 @@ import egov.scholarship.escholar.shared.storage.FileTypeValidationService;
 import egov.scholarship.escholar.student.model.StudentProfile;
 import egov.scholarship.escholar.student.repository.StudentProfileRepository;
 import lombok.RequiredArgsConstructor;
+import org.springframework.core.io.Resource;
+import org.springframework.http.MediaType;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 import org.springframework.web.multipart.MultipartFile;
@@ -57,6 +63,196 @@ public class StudentApplicationService {
     private static final ObjectMapper OBJECT_MAPPER = new ObjectMapper();
 
     public record EssayAnswerInput(Long promptId, String answerText) {
+    }
+
+    @Transactional(readOnly = true)
+    public StudentApplicationDetailResponse getMyApplicationDetails(Long applicationId, String studentEmail) {
+        User studentUser = userRepository
+                .findByEmailIgnoreCaseAndDeleteStageNot(studentEmail, DeleteStage.HARD_DELETE)
+                .orElseThrow(() -> new ResourceNotFoundException("Student user not found."));
+
+        Application app = applicationRepository.findById(applicationId)
+                .filter(a -> a.getDeletedAt() == null
+                        && a.getStudent().getUserId().equals(studentUser.getId()))
+                .orElseThrow(() -> new ResourceNotFoundException("Application not found."));
+
+        LocalDateTime date = app.getSubmittedAt() != null ? app.getSubmittedAt() : app.getCreatedAt();
+        int year = date != null ? date.getYear() : LocalDateTime.now().getYear();
+        String ref = String.format("APP-%d-%03d", year, app.getId());
+
+        List<StudentApplicationDetailResponse.DocumentItem> documents = applicationDocumentRepository
+                .findActiveByApplicationId(app.getId())
+                .stream()
+                .map(d -> new StudentApplicationDetailResponse.DocumentItem(
+                        d.getId(),
+                        d.getDocCategory(),
+                        "TOR".equalsIgnoreCase(d.getDocCategory())
+                                ? "Transcript of Records (TOR) / Grade Slip"
+                                : (d.getRequirement() != null ? d.getRequirement().getLabel() : "Document"),
+                        d.getOriginalFilename(),
+                        d.getMimeType(),
+                        d.getFileSizeBytes(),
+                        d.getUploadedAt()
+                ))
+                .toList();
+
+        List<StudentApplicationDetailResponse.EssayAnswerItem> essays = essayAnswerRepository
+                .findByApplicationIdWithPrompt(app.getId())
+                .stream()
+                .map(e -> new StudentApplicationDetailResponse.EssayAnswerItem(
+                        e.getId(),
+                        e.getPrompt().getPrompt(),
+                        e.getPrompt().getMaxWords(),
+                        e.getAnswerText(),
+                        e.getWordCount()
+                ))
+                .toList();
+
+        return new StudentApplicationDetailResponse(
+                app.getId(),
+                ref,
+                app.getScholarship().getId(),
+                app.getScholarship().getTitle(),
+                app.getScholarship().getDescription(),
+                app.getScholarship().getProvider().getOrganizationName(),
+                app.getScholarship().getMonthlyAllowance(),
+                app.getScholarship().getTuitionSubsidy(),
+                app.getScholarship().getBookAllowance(),
+                app.getScholarship().getApplicationEnd(),
+                app.getStatus(),
+                date,
+                app.getReviewedAt(),
+                app.getReviewRemarks(),
+                app.getStudentGwa(),
+                app.getExtractedGwa(),
+                app.getExtractedName(),
+                app.getExtractedSchool(),
+                app.getExtractedCourse(),
+                app.getExtractedYearLevel(),
+                app.getMatchPriority(),
+                app.getGwaCheckStatus(),
+                app.getGwaCheckNotes(),
+                documents,
+                essays
+        );
+    }
+
+    @Transactional(readOnly = true)
+    public DocumentDownload loadMyApplicationDocument(
+            Long applicationId,
+            Long documentId,
+            String studentEmail
+    ) {
+        User studentUser = userRepository
+                .findByEmailIgnoreCaseAndDeleteStageNot(studentEmail, DeleteStage.HARD_DELETE)
+                .orElseThrow(() -> new ResourceNotFoundException("Student user not found."));
+
+        ApplicationDocument doc = applicationDocumentRepository.findById(documentId)
+                .filter(d -> d.getDeletedAt() == null
+                        && d.getApplication().getId().equals(applicationId)
+                        && d.getApplication().getDeletedAt() == null
+                        && d.getApplication().getStudent().getUserId().equals(studentUser.getId()))
+                .orElseThrow(() -> new ResourceNotFoundException("Document not found."));
+
+        Resource resource = fileStorageService.loadAsResource(doc.getFilePath());
+        MediaType mediaType = MediaType.APPLICATION_OCTET_STREAM;
+        if (doc.getMimeType() != null && !doc.getMimeType().isBlank()) {
+            try {
+                mediaType = MediaType.parseMediaType(doc.getMimeType());
+            } catch (Exception ignored) {
+                // fallback to octet-stream
+            }
+        }
+        return new DocumentDownload(resource, mediaType, doc.getOriginalFilename());
+    }
+
+    public record DocumentDownload(Resource resource, MediaType mediaType, String filename) {
+    }
+
+    @Transactional(readOnly = true)
+    public StudentApplicationStatsResponse getMyApplicationStats(String studentEmail) {
+        User studentUser = userRepository
+                .findByEmailIgnoreCaseAndDeleteStageNot(studentEmail, DeleteStage.HARD_DELETE)
+                .orElseThrow(() -> new ResourceNotFoundException("Student user not found."));
+
+        List<Application> apps = applicationRepository.findByStudentIdWithScholarship(studentUser.getId());
+        long totalSubmitted = 0;
+        long underReview = 0;
+        long approved = 0;
+        long rejected = 0;
+
+        for (Application app : apps) {
+            String st = app.getStatus() != null ? app.getStatus().toUpperCase() : "";
+            if (ApplicationStatus.DRAFT.name().equals(st)
+                    || ApplicationStatus.CANCELLED.name().equals(st)) {
+                continue;
+            }
+            totalSubmitted++;
+            switch (st) {
+                case "APPROVED" -> approved++;
+                case "REJECTED", "CLOSED" -> rejected++;
+                default -> underReview++;
+            }
+        }
+
+        return new StudentApplicationStatsResponse(totalSubmitted, underReview, approved, rejected);
+    }
+
+    @Transactional(readOnly = true)
+    public List<StudentApplicationSummaryResponse> listMyApplications(String studentEmail) {
+        User studentUser = userRepository
+                .findByEmailIgnoreCaseAndDeleteStageNot(studentEmail, DeleteStage.HARD_DELETE)
+                .orElseThrow(() -> new ResourceNotFoundException("Student user not found."));
+
+        return applicationRepository.findByStudentIdWithScholarship(studentUser.getId())
+                .stream()
+                .filter(app -> !"DRAFT".equalsIgnoreCase(app.getStatus()))
+                .map(app -> {
+                    LocalDateTime date = app.getSubmittedAt() != null ? app.getSubmittedAt() : app.getCreatedAt();
+                    int year = date != null ? date.getYear() : LocalDateTime.now().getYear();
+                    String ref = String.format("APP-%d-%03d", year, app.getId());
+                    return new StudentApplicationSummaryResponse(
+                            app.getId(),
+                            ref,
+                            app.getScholarship().getId(),
+                            app.getScholarship().getTitle(),
+                            app.getScholarship().getProvider().getOrganizationName(),
+                            app.getScholarship().getMonthlyAllowance(),
+                            app.getScholarship().getTuitionSubsidy(),
+                            date,
+                            app.getStatus(),
+                            app.getMatchPriority(),
+                            app.getGwaCheckStatus(),
+                            app.getGwaCheckNotes(),
+                            app.getReviewRemarks()
+                    );
+                })
+                .toList();
+    }
+
+    @Transactional
+    public void cancelMyApplication(Long applicationId, String studentEmail) {
+        User studentUser = userRepository
+                .findByEmailIgnoreCaseAndDeleteStageNot(studentEmail, DeleteStage.HARD_DELETE)
+                .orElseThrow(() -> new ResourceNotFoundException("Student user not found."));
+
+        Application application = applicationRepository.findById(applicationId)
+                .filter(app -> app.getDeletedAt() == null
+                        && app.getStudent().getUserId().equals(studentUser.getId()))
+                .orElseThrow(() -> new ResourceNotFoundException("Application not found."));
+
+        String currentStatus = application.getStatus() != null
+                ? application.getStatus().toUpperCase()
+                : "";
+        if (ApplicationStatus.APPROVED.name().equals(currentStatus)
+                || ApplicationStatus.REJECTED.name().equals(currentStatus)
+                || ApplicationStatus.CLOSED.name().equals(currentStatus)
+                || ApplicationStatus.CANCELLED.name().equals(currentStatus)) {
+            throw new BadRequestException("This application can no longer be cancelled.");
+        }
+
+        application.setStatus(ApplicationStatus.CANCELLED.name());
+        applicationRepository.save(application);
     }
 
     @Transactional(readOnly = true)
@@ -94,9 +290,10 @@ public class StudentApplicationService {
 
         Scholarship scholarship = findActivePublishedScholarship(scholarshipId);
 
-        if (applicationRepository.existsByScholarshipIdAndStudentUserIdAndDeletedAtIsNull(
+        if (applicationRepository.existsByScholarshipIdAndStudentUserIdAndDeletedAtIsNullAndStatusNot(
                 scholarship.getId(),
-                student.getUserId()
+                student.getUserId(),
+                ApplicationStatus.CANCELLED.name()
         )) {
             throw new BadRequestException("You have already applied to this scholarship.");
         }
@@ -150,7 +347,7 @@ public class StudentApplicationService {
         Application application = new Application();
         application.setScholarship(scholarship);
         application.setStudent(student);
-        application.setStatus("PENDING");
+        application.setStatus(ApplicationStatus.PENDING.name());
         application.setSubmittedAt(LocalDateTime.now());
         application.setStudentGwa(student.getGpa());
         application.setExtractedGwa(torResult.extractedGwa());
