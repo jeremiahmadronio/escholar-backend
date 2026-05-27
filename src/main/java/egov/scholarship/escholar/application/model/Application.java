@@ -103,6 +103,24 @@ public class Application {
     @Column(name = "review_remarks", columnDefinition = "TEXT")
     private String reviewRemarks;
 
+    @Column(name = "provider_notice", columnDefinition = "TEXT")
+    private String providerNotice;
+
+    @Column(name = "provider_notice_sent_at")
+    private LocalDateTime providerNoticeSentAt;
+
+    @Column(name = "scholar_contact_number", length = 50)
+    private String scholarContactNumber;
+
+    @Column(name = "scholar_contact_channel", length = 120)
+    private String scholarContactChannel;
+
+    @Column(name = "scholar_contact_notes", length = 500)
+    private String scholarContactNotes;
+
+    @Column(name = "scholar_contact_submitted_at")
+    private LocalDateTime scholarContactSubmittedAt;
+
     @Column(name = "created_at", nullable = false, updatable = false)
     @CreationTimestamp
     private LocalDateTime createdAt;

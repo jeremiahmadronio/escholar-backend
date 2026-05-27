@@ -17,4 +17,6 @@ public interface ApplicationDocumentRepository extends JpaRepository<Application
             ORDER BY d.docCategory DESC, d.uploadedAt ASC
             """)
     List<ApplicationDocument> findActiveByApplicationId(@Param("applicationId") Long applicationId);
+
+    boolean existsByRequirementId(Long requirementId);
 }

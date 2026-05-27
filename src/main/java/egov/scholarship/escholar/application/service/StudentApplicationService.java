@@ -2,17 +2,22 @@ package egov.scholarship.escholar.application.service;
 
 import com.fasterxml.jackson.core.type.TypeReference;
 import com.fasterxml.jackson.databind.ObjectMapper;
+import egov.scholarship.escholar.application.dto.ApplicationMessageResponse;
+import egov.scholarship.escholar.application.dto.SendApplicationMessageRequest;
 import egov.scholarship.escholar.application.dto.StudentApplicationDetailResponse;
 import egov.scholarship.escholar.application.dto.StudentApplicationStatsResponse;
 import egov.scholarship.escholar.application.dto.StudentApplicationSubmitResponse;
 import egov.scholarship.escholar.application.dto.StudentApplicationSummaryResponse;
+import egov.scholarship.escholar.application.dto.StudentContactInfoRequest;
 import egov.scholarship.escholar.application.dto.TorVerificationResponse;
 import egov.scholarship.escholar.application.model.Application;
 import egov.scholarship.escholar.application.model.ApplicationDocument;
 import egov.scholarship.escholar.application.model.ApplicationEssayAnswer;
+import egov.scholarship.escholar.application.model.ApplicationMessage;
 import egov.scholarship.escholar.application.model.ApplicationStatus;
 import egov.scholarship.escholar.application.repository.ApplicationDocumentRepository;
 import egov.scholarship.escholar.application.repository.ApplicationEssayAnswerRepository;
+import egov.scholarship.escholar.application.repository.ApplicationMessageRepository;
 import egov.scholarship.escholar.application.repository.ApplicationRepository;
 import egov.scholarship.escholar.auth.model.User;
 import egov.scholarship.escholar.auth.repository.UserRepository;
@@ -55,6 +60,7 @@ public class StudentApplicationService {
     private final ApplicationRepository applicationRepository;
     private final ApplicationDocumentRepository applicationDocumentRepository;
     private final ApplicationEssayAnswerRepository essayAnswerRepository;
+    private final ApplicationMessageRepository applicationMessageRepository;
     private final StudentScholarshipService studentScholarshipService;
     private final FileStorageService fileStorageService;
     private final FileTypeValidationService fileTypeValidationService;
@@ -123,6 +129,14 @@ public class StudentApplicationService {
                 date,
                 app.getReviewedAt(),
                 app.getReviewRemarks(),
+                app.getProviderNotice(),
+                app.getProviderNoticeSentAt(),
+                app.getScholarContactNumber(),
+                app.getScholarContactChannel(),
+                app.getScholarContactNotes(),
+                app.getScholarContactSubmittedAt(),
+                app.getStudent().getContactNo(),
+                app.getStudent().getUser().getEmail(),
                 app.getStudentGwa(),
                 app.getExtractedGwa(),
                 app.getExtractedName(),
@@ -253,6 +267,123 @@ public class StudentApplicationService {
 
         application.setStatus(ApplicationStatus.CANCELLED.name());
         applicationRepository.save(application);
+    }
+
+    @Transactional
+    public void submitContactInfo(
+            Long applicationId,
+            String studentEmail,
+            StudentContactInfoRequest request
+    ) {
+        User studentUser = userRepository
+                .findByEmailIgnoreCaseAndDeleteStageNot(studentEmail, DeleteStage.HARD_DELETE)
+                .orElseThrow(() -> new ResourceNotFoundException("Student user not found."));
+
+        Application application = applicationRepository.findById(applicationId)
+                .filter(app -> app.getDeletedAt() == null
+                        && app.getStudent().getUserId().equals(studentUser.getId()))
+                .orElseThrow(() -> new ResourceNotFoundException("Application not found."));
+
+        if (!ApplicationStatus.APPROVED.name().equalsIgnoreCase(application.getStatus())) {
+            throw new BadRequestException("Contact details can only be submitted for approved applications.");
+        }
+
+        application.setScholarContactNumber(request.contactNumber().trim());
+        application.setScholarContactChannel(
+                request.preferredChannel() != null && !request.preferredChannel().isBlank()
+                        ? request.preferredChannel().trim()
+                        : null
+        );
+        application.setScholarContactNotes(
+                request.notes() != null && !request.notes().isBlank()
+                        ? request.notes().trim()
+                        : null
+        );
+        application.setScholarContactSubmittedAt(LocalDateTime.now());
+        applicationRepository.save(application);
+    }
+
+    @Transactional(readOnly = true)
+    public List<ApplicationMessageResponse> listMessages(Long applicationId, String studentEmail) {
+        User studentUser = userRepository
+                .findByEmailIgnoreCaseAndDeleteStageNot(studentEmail, DeleteStage.HARD_DELETE)
+                .orElseThrow(() -> new ResourceNotFoundException("Student user not found."));
+
+        Application application = applicationRepository.findById(applicationId)
+                .filter(app -> app.getDeletedAt() == null
+                        && app.getStudent().getUserId().equals(studentUser.getId()))
+                .orElseThrow(() -> new ResourceNotFoundException("Application not found."));
+
+        if (!ApplicationStatus.APPROVED.name().equalsIgnoreCase(application.getStatus())) {
+            throw new BadRequestException("Messaging is available once your application is approved.");
+        }
+
+        return applicationMessageRepository.findByApplicationIdOrderByCreatedAtAsc(application.getId())
+                .stream()
+                .map(m -> toMessageResponse(m, application))
+                .toList();
+    }
+
+    @Transactional
+    public ApplicationMessageResponse sendMessage(
+            Long applicationId,
+            String studentEmail,
+            SendApplicationMessageRequest request
+    ) {
+        User studentUser = userRepository
+                .findByEmailIgnoreCaseAndDeleteStageNot(studentEmail, DeleteStage.HARD_DELETE)
+                .orElseThrow(() -> new ResourceNotFoundException("Student user not found."));
+
+        Application application = applicationRepository.findById(applicationId)
+                .filter(app -> app.getDeletedAt() == null
+                        && app.getStudent().getUserId().equals(studentUser.getId()))
+                .orElseThrow(() -> new ResourceNotFoundException("Application not found."));
+
+        if (!ApplicationStatus.APPROVED.name().equalsIgnoreCase(application.getStatus())) {
+            throw new BadRequestException("Messaging is available once your application is approved.");
+        }
+
+        ApplicationMessage message = new ApplicationMessage();
+        message.setApplication(application);
+        message.setSender(studentUser);
+        message.setSenderRole("STUDENT");
+        message.setMessageText(request.messageText().trim());
+        ApplicationMessage saved = applicationMessageRepository.save(message);
+        return toMessageResponse(saved, application);
+    }
+
+    private ApplicationMessageResponse toMessageResponse(ApplicationMessage m, Application application) {
+        boolean isProvider = "PROVIDER".equalsIgnoreCase(m.getSenderRole());
+        String senderName = isProvider
+                ? application.getScholarship().getProvider().getOrganizationName()
+                : (application.getStudent().getFirstName() + " " + application.getStudent().getLastName()).trim();
+        String senderAvatarUrl = resolveAvatarUrl(isProvider, application);
+        return new ApplicationMessageResponse(
+                m.getId(),
+                m.getSender().getId(),
+                m.getSenderRole(),
+                senderName,
+                senderAvatarUrl,
+                m.getMessageText(),
+                m.getCreatedAt()
+        );
+    }
+
+    private String resolveAvatarUrl(boolean isProvider, Application application) {
+        if (isProvider) {
+            var provider = application.getScholarship().getProvider();
+            String logo = provider.getLogoUrl();
+            if (logo == null || logo.isBlank()) {
+                return null;
+            }
+            return logo.startsWith("http") ? logo : "/api/provider/settings/logo/" + provider.getUserId();
+        }
+        var student = application.getStudent();
+        String photo = student.getPhotoUrl();
+        if (photo == null || photo.isBlank()) {
+            return null;
+        }
+        return photo.startsWith("http") ? photo : "/api/student/settings/photo/" + student.getUserId();
     }
 
     @Transactional(readOnly = true)

@@ -10,6 +10,7 @@ import org.springframework.stereotype.Repository;
 
 import java.time.LocalDateTime;
 import java.util.List;
+import java.util.Optional;
 import java.util.Set;
 
 @Repository
@@ -113,4 +114,35 @@ public interface ApplicationRepository extends JpaRepository<Application, Long> 
             ORDER BY COALESCE(a.submittedAt, a.createdAt) DESC
             """)
     List<Application> findByStudentIdWithScholarship(@Param("studentId") Long studentId);
+
+    @Query("""
+            SELECT a FROM Application a
+            JOIN FETCH a.scholarship s
+            JOIN FETCH a.student st
+            JOIN FETCH st.user u
+            WHERE s.provider.userId = :providerId
+              AND a.deletedAt IS NULL
+              AND s.deletedAt IS NULL
+              AND a.status NOT IN ('DRAFT', 'CANCELLED')
+            ORDER BY
+              CASE WHEN a.matchPriority = 'FULL_MATCH' THEN 0 ELSE 1 END ASC,
+              COALESCE(a.submittedAt, a.createdAt) DESC
+            """)
+    List<Application> findByProviderIdWithDetails(@Param("providerId") Long providerId);
+
+    @Query("""
+            SELECT a FROM Application a
+            JOIN FETCH a.scholarship s
+            JOIN FETCH s.provider p
+            JOIN FETCH a.student st
+            JOIN FETCH st.user u
+            WHERE a.id = :applicationId
+              AND p.userId = :providerId
+              AND a.deletedAt IS NULL
+              AND s.deletedAt IS NULL
+            """)
+    Optional<Application> findByIdForProvider(
+            @Param("applicationId") Long applicationId,
+            @Param("providerId") Long providerId
+    );
 }

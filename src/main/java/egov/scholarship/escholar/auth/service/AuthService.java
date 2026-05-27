@@ -57,6 +57,9 @@ public class AuthService {
     @Value("${app.oauth.google.client-id:}")
     private String googleClientId;
 
+    @Value("${app.auth.mfa.enabled:false}")
+    private boolean mfaFeatureEnabled;
+
     private final RestClient restClient = RestClient.create();
 
     @Transactional(readOnly = true)
@@ -121,8 +124,9 @@ public class AuthService {
             throw new UnauthorizedException("Invalid email or password.");
         }
 
-        // MFA is required for ADMIN and PROVIDER unless explicitly disabled
-        boolean mfaRequired = (user.getRole() == Role.ADMIN || user.getRole() == Role.PROVIDER)
+        // MFA is required for ADMIN and PROVIDER when enabled globally and not disabled per user
+        boolean mfaRequired = mfaFeatureEnabled
+                && (user.getRole() == Role.ADMIN || user.getRole() == Role.PROVIDER)
                 && !Boolean.FALSE.equals(user.getMfaEnabled());
         if (mfaRequired) {
             emailMfaService.sendMfaCode(user.getEmail());

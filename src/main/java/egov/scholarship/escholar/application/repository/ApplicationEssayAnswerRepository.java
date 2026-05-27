@@ -18,4 +18,6 @@ public interface ApplicationEssayAnswerRepository extends JpaRepository<Applicat
             ORDER BY p.sortOrder ASC
             """)
     List<ApplicationEssayAnswer> findByApplicationIdWithPrompt(@Param("applicationId") Long applicationId);
+
+    boolean existsByPromptId(Long promptId);
 }

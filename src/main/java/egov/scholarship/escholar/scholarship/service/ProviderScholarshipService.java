@@ -1,5 +1,7 @@
 package egov.scholarship.escholar.scholarship.service;
 
+import egov.scholarship.escholar.application.repository.ApplicationDocumentRepository;
+import egov.scholarship.escholar.application.repository.ApplicationEssayAnswerRepository;
 import egov.scholarship.escholar.application.repository.ApplicationRepository;
 import egov.scholarship.escholar.auth.model.User;
 import egov.scholarship.escholar.auth.repository.UserRepository;
@@ -48,6 +50,8 @@ public class ProviderScholarshipService {
     private final UserRepository userRepository;
     private final ProviderProfileRepository providerProfileRepository;
     private final ScholarshipRepository scholarshipRepository;
+    private final ApplicationDocumentRepository applicationDocumentRepository;
+    private final ApplicationEssayAnswerRepository applicationEssayAnswerRepository;
     private final ScholarshipTargetCourseRepository targetCourseRepository;
     private final ScholarshipPrioritySectorRepository prioritySectorRepository;
     private final ScholarshipRequirementRepository requirementRepository;
@@ -253,17 +257,13 @@ public class ProviderScholarshipService {
 
         targetCourseRepository.deleteByScholarshipId(saved.getId());
         prioritySectorRepository.deleteByScholarshipId(saved.getId());
-        requirementRepository.deleteByScholarshipId(saved.getId());
-        essayPromptRepository.deleteByScholarshipId(saved.getId());
         targetCourseRepository.flush();
         prioritySectorRepository.flush();
-        requirementRepository.flush();
-        essayPromptRepository.flush();
 
         List<String> savedCourses = saveTargetCourses(saved, request.targetCourses());
         List<String> savedSectors = savePrioritySectors(saved, request.prioritySectors());
-        List<RequirementResponse> savedReqs = saveRequirements(saved, request.requirements());
-        List<EssayPromptResponse> savedPrompts = saveEssayPrompts(saved, request.essayPrompts());
+        List<RequirementResponse> savedReqs = syncRequirements(saved, request.requirements());
+        List<EssayPromptResponse> savedPrompts = syncEssayPrompts(saved, request.essayPrompts());
 
         auditLogService.log(
                 actor,
@@ -660,6 +660,125 @@ public class ProviderScholarshipService {
                         r.getLabel(),
                         r.getIsCustom(),
                         r.getSortOrder()
+                ))
+                .toList();
+    }
+
+    private List<RequirementResponse> syncRequirements(
+            Scholarship scholarship,
+            List<CreateScholarshipRequest.RequirementItem> rawRequirements
+    ) {
+        List<ScholarshipRequirement> existingList =
+                requirementRepository.findByScholarshipIdOrderBySortOrderAsc(scholarship.getId());
+        Map<String, ScholarshipRequirement> existingByDocCode = new HashMap<>();
+        for (ScholarshipRequirement existing : existingList) {
+            existingByDocCode.put(existing.getDocCode(), existing);
+        }
+
+        List<ScholarshipRequirement> toSave = new ArrayList<>();
+        Set<String> seenDocCodes = new LinkedHashSet<>();
+        int sortOrder = 0;
+
+        if (rawRequirements != null) {
+            for (CreateScholarshipRequest.RequirementItem req : rawRequirements) {
+                if (req == null || req.label() == null || req.label().isBlank()) {
+                    continue;
+                }
+                boolean isCustom = Boolean.TRUE.equals(req.isCustom());
+                String docCode = req.docCode() != null && !req.docCode().isBlank()
+                        ? req.docCode().trim()
+                        : "CUSTOM_" + (sortOrder + 1);
+                if (!seenDocCodes.add(docCode)) {
+                    continue;
+                }
+
+                ScholarshipRequirement entity = existingByDocCode.remove(docCode);
+                if (entity == null) {
+                    entity = new ScholarshipRequirement();
+                    entity.setScholarship(scholarship);
+                    entity.setDocCode(docCode);
+                    entity.setAllowedTypes("PDF,IMAGE");
+                    entity.setMaxSizeMb(10);
+                }
+                entity.setLabel(req.label().trim());
+                entity.setIsCustom(isCustom);
+                entity.setSortOrder(sortOrder++);
+                toSave.add(entity);
+            }
+        }
+
+        for (ScholarshipRequirement removed : existingByDocCode.values()) {
+            if (applicationDocumentRepository.existsByRequirementId(removed.getId())) {
+                throw new BadRequestException(
+                        "Cannot remove requirement \"" + removed.getLabel()
+                                + "\" because students have already submitted documents for it."
+                );
+            }
+            requirementRepository.delete(removed);
+        }
+        requirementRepository.flush();
+
+        List<ScholarshipRequirement> saved = requirementRepository.saveAll(toSave);
+        return saved.stream()
+                .map(r -> new RequirementResponse(
+                        r.getId(),
+                        r.getDocCode(),
+                        r.getLabel(),
+                        r.getIsCustom(),
+                        r.getSortOrder()
+                ))
+                .toList();
+    }
+
+    private List<EssayPromptResponse> syncEssayPrompts(Scholarship scholarship, List<String> rawPrompts) {
+        List<ScholarshipEssayPrompt> existingList =
+                essayPromptRepository.findByScholarshipIdOrderBySortOrderAsc(scholarship.getId());
+        Map<String, ScholarshipEssayPrompt> existingByPrompt = new HashMap<>();
+        for (ScholarshipEssayPrompt existing : existingList) {
+            existingByPrompt.put(existing.getPrompt().trim(), existing);
+        }
+
+        List<ScholarshipEssayPrompt> toSave = new ArrayList<>();
+        int sortOrder = 0;
+
+        if (rawPrompts != null) {
+            for (String prompt : rawPrompts) {
+                if (prompt == null || prompt.isBlank()) {
+                    continue;
+                }
+                if (sortOrder >= 5) {
+                    break;
+                }
+                String normalized = prompt.trim();
+                ScholarshipEssayPrompt entity = existingByPrompt.remove(normalized);
+                if (entity == null) {
+                    entity = new ScholarshipEssayPrompt();
+                    entity.setScholarship(scholarship);
+                    entity.setPrompt(normalized);
+                    entity.setMaxWords(500);
+                }
+                entity.setSortOrder(sortOrder++);
+                toSave.add(entity);
+            }
+        }
+
+        for (ScholarshipEssayPrompt removed : existingByPrompt.values()) {
+            if (applicationEssayAnswerRepository.existsByPromptId(removed.getId())) {
+                throw new BadRequestException(
+                        "Cannot remove an essay prompt that already has student responses."
+                );
+            }
+            essayPromptRepository.delete(removed);
+        }
+        essayPromptRepository.flush();
+
+        List<ScholarshipEssayPrompt> saved = essayPromptRepository.saveAll(toSave);
+        return saved.stream()
+                .map(p -> new EssayPromptResponse(
+                        p.getId(),
+                        p.getPrompt(),
+                        p.getMaxWords(),
+                        p.getSortOrder()
                 ))
                 .toList();
     }
