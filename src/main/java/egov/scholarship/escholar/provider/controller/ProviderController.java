@@ -12,6 +12,9 @@ import egov.scholarship.escholar.provider.service.ProviderFileService;
 import egov.scholarship.escholar.provider.service.ProviderFileService.DocumentDownload;
 import egov.scholarship.escholar.provider.service.ProviderFileService.LogoDownload;
 import egov.scholarship.escholar.provider.service.ProviderService;
+import egov.scholarship.escholar.scholarship.dto.ProviderScholarshipSummaryResponse;
+import egov.scholarship.escholar.scholarship.dto.ScholarshipResponse;
+import egov.scholarship.escholar.scholarship.service.ProviderScholarshipService;
 import egov.scholarship.escholar.shared.dto.ApiResponse;
 import egov.scholarship.escholar.shared.dto.PageResponse;
 import egov.scholarship.escholar.shared.enums.DocType;
@@ -45,6 +48,7 @@ import org.springframework.web.bind.annotation.RestController;
 import org.springframework.web.multipart.MultipartFile;
 
 import java.time.LocalDate;
+import java.util.List;
 
 @NullMarked
 @RestController
@@ -55,6 +59,7 @@ public class ProviderController {
     private final ProviderService providerService;
     private final ProviderAccountStatusService providerAccountStatusService;
     private final ProviderFileService providerFileService;
+    private final ProviderScholarshipService providerScholarshipService;
 
     @PostMapping
     @PreAuthorize("hasRole('ADMIN')")
@@ -230,5 +235,28 @@ public class ProviderController {
         return ResponseEntity.ok()
                 .contentType(logo.mediaType())
                 .body(logo.resource());
+    }
+
+    @GetMapping("/{providerId}/scholarships")
+    @PreAuthorize("hasRole('ADMIN')")
+    public ResponseEntity<ApiResponse<List<ProviderScholarshipSummaryResponse>>> listProviderScholarships(
+            @PathVariable Long providerId
+    ) {
+        return ResponseEntity.ok(
+                ApiResponse.ok(providerScholarshipService.listScholarshipsByProviderId(providerId))
+        );
+    }
+
+    @GetMapping("/{providerId}/scholarships/{scholarshipId}")
+    @PreAuthorize("hasRole('ADMIN')")
+    public ResponseEntity<ApiResponse<ScholarshipResponse>> getProviderScholarshipDetails(
+            @PathVariable Long providerId,
+            @PathVariable Long scholarshipId
+    ) {
+        return ResponseEntity.ok(
+                ApiResponse.ok(
+                        providerScholarshipService.getScholarshipByProviderId(scholarshipId, providerId)
+                )
+        );
     }
 }

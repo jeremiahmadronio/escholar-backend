@@ -117,8 +117,13 @@ public class ProviderScholarshipService {
     @Transactional(readOnly = true)
     public List<ProviderScholarshipSummaryResponse> listScholarships(Authentication authentication) {
         ProviderProfile provider = resolveProvider(authentication);
+        return listScholarshipsByProviderId(provider.getUserId());
+    }
+
+    @Transactional(readOnly = true)
+    public List<ProviderScholarshipSummaryResponse> listScholarshipsByProviderId(Long providerId) {
         List<Scholarship> scholarships = scholarshipRepository
-                .findByProviderUserIdAndDeletedAtIsNullOrderByCreatedAtDesc(provider.getUserId())
+                .findByProviderUserIdAndDeletedAtIsNullOrderByCreatedAtDesc(providerId)
                 .stream()
                 .filter(s -> !"ARCHIVED".equalsIgnoreCase(s.getStatus()))
                 .toList();
@@ -135,7 +140,7 @@ public class ProviderScholarshipService {
                     .add(tc.getCourseGroup());
         }
 
-        Map<Long, long[]> metrics = loadApplicationMetrics(provider.getUserId());
+        Map<Long, long[]> metrics = loadApplicationMetrics(providerId);
 
         return scholarships.stream()
                 .map(s -> {
@@ -160,8 +165,13 @@ public class ProviderScholarshipService {
     @Transactional(readOnly = true)
     public ScholarshipResponse getScholarship(Long id, Authentication authentication) {
         ProviderProfile provider = resolveProvider(authentication);
+        return getScholarshipByProviderId(id, provider.getUserId());
+    }
+
+    @Transactional(readOnly = true)
+    public ScholarshipResponse getScholarshipByProviderId(Long id, Long providerId) {
         Scholarship s = scholarshipRepository
-                .findByIdAndProviderUserIdAndDeletedAtIsNull(id, provider.getUserId())
+                .findByIdAndProviderUserIdAndDeletedAtIsNull(id, providerId)
                 .orElseThrow(() -> new ResourceNotFoundException("Scholarship program not found."));
 
         List<String> courses = targetCourseRepository.findByScholarshipId(s.getId())
