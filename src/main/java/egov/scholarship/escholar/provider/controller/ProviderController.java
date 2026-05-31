@@ -15,6 +15,8 @@ import egov.scholarship.escholar.provider.service.ProviderService;
 import egov.scholarship.escholar.scholarship.dto.ProviderScholarshipSummaryResponse;
 import egov.scholarship.escholar.scholarship.dto.ScholarshipResponse;
 import egov.scholarship.escholar.scholarship.service.ProviderScholarshipService;
+import egov.scholarship.escholar.shared.audit.dto.AuditLogSummaryResponse;
+import egov.scholarship.escholar.shared.audit.service.AuditLogService;
 import egov.scholarship.escholar.shared.dto.ApiResponse;
 import egov.scholarship.escholar.shared.dto.PageResponse;
 import egov.scholarship.escholar.shared.enums.DocType;
@@ -60,6 +62,7 @@ public class ProviderController {
     private final ProviderAccountStatusService providerAccountStatusService;
     private final ProviderFileService providerFileService;
     private final ProviderScholarshipService providerScholarshipService;
+    private final AuditLogService auditLogService;
 
     @PostMapping
     @PreAuthorize("hasRole('ADMIN')")
@@ -257,6 +260,16 @@ public class ProviderController {
                 ApiResponse.ok(
                         providerScholarshipService.getScholarshipByProviderId(scholarshipId, providerId)
                 )
+        );
+    }
+
+    @GetMapping("/{providerId}/activity")
+    @PreAuthorize("hasRole('ADMIN')")
+    public ResponseEntity<ApiResponse<List<AuditLogSummaryResponse>>> listProviderActivity(
+            @PathVariable Long providerId
+    ) {
+        return ResponseEntity.ok(
+                ApiResponse.ok(auditLogService.listUserActivity(providerId))
         );
     }
 }

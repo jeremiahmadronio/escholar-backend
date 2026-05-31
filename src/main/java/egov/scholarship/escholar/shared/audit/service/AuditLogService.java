@@ -15,6 +15,7 @@ import org.springframework.data.domain.Sort;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
+import java.util.List;
 import java.util.Map;
 
 @Service
@@ -65,6 +66,14 @@ public class AuditLogService {
                 filters.filterBySearch(),
                 filters.searchPattern(),
                 pageable
+        );
+    }
+
+    @Transactional(readOnly = true)
+    public List<AuditLogSummaryResponse> listUserActivity(Long userId) {
+        return auditLogRepository.findByActorOrTargetUserId(
+                userId,
+                PageRequest.of(0, 50)
         );
     }
 
