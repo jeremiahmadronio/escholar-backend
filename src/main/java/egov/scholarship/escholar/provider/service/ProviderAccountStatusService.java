@@ -1,5 +1,6 @@
 package egov.scholarship.escholar.provider.service;
 
+import egov.scholarship.escholar.application.repository.ApplicationRepository;
 import egov.scholarship.escholar.auth.model.User;
 import egov.scholarship.escholar.auth.model.UserCredential;
 import egov.scholarship.escholar.auth.repository.UserCredentialRepository;
@@ -32,7 +33,11 @@ import java.util.Map;
 @RequiredArgsConstructor
 public class ProviderAccountStatusService {
 
+    private static final String PROVIDER_INACTIVE_CLOSURE_REMARK =
+            "Scholarship program closed because the provider account is no longer active.";
+
     private final UserRepository userRepository;
+    private final ApplicationRepository applicationRepository;
     private final UserCredentialRepository userCredentialRepository;
     private final ProviderProfileRepository providerProfileRepository;
     private final AuditLogService auditLogService;
@@ -142,6 +147,12 @@ public class ProviderAccountStatusService {
         user.setStatus(Status.INACTIVE);
         userRepository.save(user);
 
+        applicationRepository.closePendingApplicationsForProvider(
+                providerId,
+                LocalDateTime.now(),
+                PROVIDER_INACTIVE_CLOSURE_REMARK
+        );
+
         Map<String, Object> newValues = new LinkedHashMap<>();
         newValues.put("status", user.getStatus().name());
         newValues.put("deleteStage", user.getDeleteStage().name());
@@ -188,6 +199,12 @@ public class ProviderAccountStatusService {
         user.setPurgedAt(now);
         user.setStatus(Status.INACTIVE);
         userRepository.save(user);
+
+        applicationRepository.closePendingApplicationsForProvider(
+                providerId,
+                now,
+                PROVIDER_INACTIVE_CLOSURE_REMARK
+        );
 
         Map<String, Object> newValues = new LinkedHashMap<>();
         newValues.put("status", user.getStatus().name());

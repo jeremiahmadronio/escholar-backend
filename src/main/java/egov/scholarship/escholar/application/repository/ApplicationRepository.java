@@ -4,6 +4,7 @@ import egov.scholarship.escholar.application.model.Application;
 import egov.scholarship.escholar.shared.enums.DeleteStage;
 import egov.scholarship.escholar.shared.enums.Status;
 import org.springframework.data.jpa.repository.JpaRepository;
+import org.springframework.data.jpa.repository.Modifying;
 import org.springframework.data.jpa.repository.Query;
 import org.springframework.data.repository.query.Param;
 import org.springframework.stereotype.Repository;
@@ -144,5 +145,21 @@ public interface ApplicationRepository extends JpaRepository<Application, Long> 
     Optional<Application> findByIdForProvider(
             @Param("applicationId") Long applicationId,
             @Param("providerId") Long providerId
+    );
+
+    @Modifying
+    @Query("""
+            UPDATE Application a
+            SET a.status = 'CLOSED',
+                a.reviewedAt = :now,
+                a.reviewRemarks = COALESCE(a.reviewRemarks, :remarks)
+            WHERE a.scholarship.provider.userId = :providerId
+              AND a.deletedAt IS NULL
+              AND a.status IN ('PENDING', 'SUBMITTED', 'UNDER_REVIEW')
+            """)
+    int closePendingApplicationsForProvider(
+            @Param("providerId") Long providerId,
+            @Param("now") LocalDateTime now,
+            @Param("remarks") String remarks
     );
 }
