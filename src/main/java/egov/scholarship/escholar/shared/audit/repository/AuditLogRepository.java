@@ -10,6 +10,8 @@ import org.springframework.data.jpa.repository.Query;
 import org.springframework.data.repository.query.Param;
 import org.springframework.stereotype.Repository;
 
+import java.util.List;
+
 @Repository
 public interface AuditLogRepository extends JpaRepository<AuditLog, Long> {
 
@@ -74,4 +76,33 @@ public interface AuditLogRepository extends JpaRepository<AuditLog, Long> {
             @Param("searchPattern") String searchPattern,
             Pageable pageable
     );
+
+    @Query("""
+            SELECT new egov.scholarship.escholar.shared.audit.dto.AuditLogSummaryResponse(
+                a.id,
+                CASE
+                    WHEN sp.userId IS NOT NULL THEN TRIM(CONCAT(sp.firstName, ' ', sp.lastName))
+                    WHEN pp.userId IS NOT NULL THEN pp.representativeName
+                    WHEN act.username IS NOT NULL AND act.username <> '' THEN act.username
+                    ELSE a.actorLabel
+                END,
+                COALESCE(act.email, a.actorLabel),
+                a.actorRole,
+                a.action,
+                a.entityType,
+                a.entityId,
+                a.remarks,
+                a.ipAddress,
+                a.createdAt
+            )
+            FROM AuditLog a
+            LEFT JOIN a.actor act
+            LEFT JOIN StudentProfile sp ON sp.userId = act.id
+            LEFT JOIN ProviderProfile pp ON pp.userId = act.id
+            WHERE act.id = :userId
+               OR (a.entityType = 'PROVIDER' AND a.entityId = :userId)
+               OR (a.entityType = 'USER' AND a.entityId = :userId)
+            ORDER BY a.createdAt DESC
+            """)
+    List<AuditLogSummaryResponse> findByActorOrTargetUserId(@Param("userId") Long userId, Pageable pageable);
 }

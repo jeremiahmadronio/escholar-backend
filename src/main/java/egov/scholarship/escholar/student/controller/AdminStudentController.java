@@ -1,6 +1,10 @@
 package egov.scholarship.escholar.student.controller;
 
+import egov.scholarship.escholar.application.dto.StudentApplicationSummaryResponse;
+import egov.scholarship.escholar.application.service.StudentApplicationService;
 import egov.scholarship.escholar.provider.dto.LockProviderRequest;
+import egov.scholarship.escholar.shared.audit.dto.AuditLogSummaryResponse;
+import egov.scholarship.escholar.shared.audit.service.AuditLogService;
 import egov.scholarship.escholar.shared.dto.ApiResponse;
 import egov.scholarship.escholar.shared.dto.PageResponse;
 import egov.scholarship.escholar.student.dto.StudentDetailResponse;
@@ -28,6 +32,8 @@ import org.springframework.web.bind.annotation.RequestMapping;
 import org.springframework.web.bind.annotation.RequestParam;
 import org.springframework.web.bind.annotation.RestController;
 
+import java.util.List;
+
 @NullMarked
 @RestController
 @RequestMapping("/api/admin/students")
@@ -36,6 +42,8 @@ public class AdminStudentController {
 
     private final StudentAccountService studentAccountService;
     private final StudentAccountStatusService studentAccountStatusService;
+    private final StudentApplicationService studentApplicationService;
+    private final AuditLogService auditLogService;
 
     @GetMapping("/table")
     @PreAuthorize("hasRole('ADMIN')")
@@ -53,6 +61,26 @@ public class AdminStudentController {
     @PreAuthorize("hasRole('ADMIN')")
     public ResponseEntity<ApiResponse<StudentDetailResponse>> getStudent(@PathVariable Long studentId) {
         return ResponseEntity.ok(ApiResponse.ok(studentAccountService.getStudentById(studentId)));
+    }
+
+    @GetMapping("/{studentId}/scholarships")
+    @PreAuthorize("hasRole('ADMIN')")
+    public ResponseEntity<ApiResponse<List<StudentApplicationSummaryResponse>>> listStudentScholarships(
+            @PathVariable Long studentId
+    ) {
+        return ResponseEntity.ok(
+                ApiResponse.ok(studentApplicationService.listApplicationsByStudentId(studentId))
+        );
+    }
+
+    @GetMapping("/{studentId}/activity")
+    @PreAuthorize("hasRole('ADMIN')")
+    public ResponseEntity<ApiResponse<List<AuditLogSummaryResponse>>> listStudentActivity(
+            @PathVariable Long studentId
+    ) {
+        return ResponseEntity.ok(
+                ApiResponse.ok(auditLogService.listUserActivity(studentId))
+        );
     }
 
     @PatchMapping("/{studentId}/lock")

@@ -218,7 +218,12 @@ public class StudentApplicationService {
                 .findByEmailIgnoreCaseAndDeleteStageNot(studentEmail, DeleteStage.HARD_DELETE)
                 .orElseThrow(() -> new ResourceNotFoundException("Student user not found."));
 
-        return applicationRepository.findByStudentIdWithScholarship(studentUser.getId())
+        return listApplicationsByStudentId(studentUser.getId());
+    }
+
+    @Transactional(readOnly = true)
+    public List<StudentApplicationSummaryResponse> listApplicationsByStudentId(Long studentId) {
+        return applicationRepository.findByStudentIdWithScholarship(studentId)
                 .stream()
                 .filter(app -> !"DRAFT".equalsIgnoreCase(app.getStatus()))
                 .map(app -> {
