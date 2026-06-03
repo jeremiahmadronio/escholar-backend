@@ -15,6 +15,7 @@ import egov.scholarship.escholar.auth.repository.RefreshTokenRepository;
 import egov.scholarship.escholar.auth.repository.UserCredentialRepository;
 import egov.scholarship.escholar.auth.repository.UserOauthAccountRepository;
 import egov.scholarship.escholar.auth.repository.UserRepository;
+import egov.scholarship.escholar.auth.service.mfa.MfaProviderFactory;
 import egov.scholarship.escholar.shared.enums.DeleteStage;
 import egov.scholarship.escholar.shared.enums.OauthProvider;
 import egov.scholarship.escholar.shared.enums.Role;
@@ -52,7 +53,7 @@ public class AuthService {
     private final StudentProfileRepository studentProfileRepository;
     private final PasswordEncoder passwordEncoder;
     private final JwtService jwtService;
-    private final EmailMfaService emailMfaService;
+    private final MfaProviderFactory mfaProviderFactory;
 
     @Value("${app.oauth.google.client-id:}")
     private String googleClientId;
@@ -129,7 +130,7 @@ public class AuthService {
                 && (user.getRole() == Role.ADMIN || user.getRole() == Role.PROVIDER)
                 && !Boolean.FALSE.equals(user.getMfaEnabled());
         if (mfaRequired) {
-            emailMfaService.sendMfaCode(user.getEmail());
+            mfaProviderFactory.getDefaultProvider().sendMfaCode(user.getEmail());
             return AuthResponse.mfaPending(user.getEmail(), user.getRole());
         }
 
@@ -153,7 +154,7 @@ public class AuthService {
             throw new BadRequestException("MFA verification is only applicable to Admin and Provider accounts.");
         }
 
-        emailMfaService.verifyMfaCode(normalizedEmail, request.code());
+        mfaProviderFactory.getDefaultProvider().verifyMfaCode(normalizedEmail, request.code());
 
         user.setLastLoginAt(LocalDateTime.now());
         userRepository.save(user);
@@ -228,7 +229,7 @@ public class AuthService {
             throw new BadRequestException("MFA is only applicable to Admin and Provider accounts.");
         }
 
-        emailMfaService.sendMfaCode(normalizedEmail);
+        mfaProviderFactory.getDefaultProvider().sendMfaCode(normalizedEmail);
     }
 
     @Transactional
@@ -243,17 +244,17 @@ public class AuthService {
             throw new BadRequestException("This account uses Google Sign-In and does not have a password.");
         }
 
-        emailMfaService.sendPasswordResetCode(normalizedEmail);
+        mfaProviderFactory.getDefaultProvider().sendPasswordResetCode(normalizedEmail);
     }
 
     public void verifyPasswordResetCode(MfaVerifyRequest request) {
-        emailMfaService.checkPasswordResetCode(request.email(), request.code());
+        mfaProviderFactory.getDefaultProvider().checkPasswordResetCode(request.email(), request.code());
     }
 
     @Transactional
     public void resetPassword(ResetPasswordRequest request) {
         String normalizedEmail = request.email().trim().toLowerCase();
-        emailMfaService.consumePasswordResetCode(normalizedEmail, request.code());
+        mfaProviderFactory.getDefaultProvider().consumePasswordResetCode(normalizedEmail, request.code());
 
         User user = userRepository.findByEmailIgnoreCaseAndDeleteStageNot(normalizedEmail, DeleteStage.HARD_DELETE)
                 .orElseThrow(() -> new BadRequestException("Account not found."));

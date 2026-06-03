@@ -1,5 +1,7 @@
 package egov.scholarship.escholar.auth.service;
 
+import egov.scholarship.escholar.auth.service.mfa.MfaChannel;
+import egov.scholarship.escholar.auth.service.mfa.MfaProvider;
 import egov.scholarship.escholar.shared.exception.UnauthorizedException;
 import egov.scholarship.escholar.shared.mail.AsyncMailService;
 import lombok.RequiredArgsConstructor;
@@ -14,7 +16,12 @@ import java.util.concurrent.ConcurrentHashMap;
 @Slf4j
 @Service
 @RequiredArgsConstructor
-public class EmailMfaService {
+public class EmailMfaService implements MfaProvider {
+
+    @Override
+    public MfaChannel getChannel() {
+        return MfaChannel.EMAIL;
+    }
 
     private static final long OTP_TTL_SECONDS = 300; // 5 minutes
     private static final SecureRandom RANDOM = new SecureRandom();

@@ -1,34 +1,18 @@
 package egov.scholarship.escholar.application.service;
 
 import egov.scholarship.escholar.application.dto.TorVerificationResponse;
+import egov.scholarship.escholar.application.service.tor.TorTextExtractorFactory;
 import egov.scholarship.escholar.scholarship.model.Scholarship;
 import egov.scholarship.escholar.shared.storage.FileTypeValidationService;
 import egov.scholarship.escholar.student.model.StudentProfile;
-import jakarta.annotation.PostConstruct;
 import lombok.RequiredArgsConstructor;
-import net.sourceforge.tess4j.Tesseract;
 import net.sourceforge.tess4j.TesseractException;
-import org.apache.pdfbox.Loader;
-import org.apache.pdfbox.pdmodel.PDDocument;
-import org.apache.pdfbox.rendering.ImageType;
-import org.apache.pdfbox.rendering.PDFRenderer;
-import org.apache.pdfbox.text.PDFTextStripper;
-import org.springframework.beans.factory.annotation.Value;
-import org.springframework.core.io.ClassPathResource;
 import org.springframework.stereotype.Service;
 import org.springframework.web.multipart.MultipartFile;
 
-import javax.imageio.ImageIO;
-import java.awt.image.BufferedImage;
-import java.io.ByteArrayInputStream;
 import java.io.IOException;
-import java.io.InputStream;
 import java.math.BigDecimal;
 import java.math.RoundingMode;
-import java.nio.file.Files;
-import java.nio.file.Path;
-import java.nio.file.Paths;
-import java.nio.file.StandardCopyOption;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.Locale;
@@ -38,9 +22,6 @@ import java.util.regex.Pattern;
 @Service
 @RequiredArgsConstructor
 public class TorVerificationService {
-
-    private static final int MIN_PDF_TEXT_LENGTH = 40;
-    private static final int MAX_OCR_PAGES = 3;
 
     private static final Pattern LABELED_GWA_PATTERN = Pattern.compile(
             "(?is)(?:cumulative\\s+gwa|cum\\.?\\s*gwa|general\\s+weighted\\s+average(?:\\s*\\(gwa\\))?|grade\\s+point\\s+average(?:\\s*\\(gpa\\))?|weighted\\s+average|g\\.?w\\.?a\\.?|g\\.?p\\.?a\\.?|grade\\s+average)\\s*[:\\-=]?\\s*([1-5]\\.\\d{1,3})"
@@ -62,30 +43,7 @@ public class TorVerificationService {
     );
 
     private final FileTypeValidationService fileTypeValidationService;
-
-    @Value("${app.storage.upload-dir:uploads}")
-    private String uploadDir;
-
-    private Path tessdataPath;
-
-    @PostConstruct
-    void initTessdata() {
-        try {
-            tessdataPath = Paths.get(uploadDir).toAbsolutePath().normalize().resolve("tessdata");
-            Files.createDirectories(tessdataPath);
-            Path target = tessdataPath.resolve("eng.traineddata");
-            if (!Files.exists(target)) {
-                ClassPathResource resource = new ClassPathResource("tessdata/eng.traineddata");
-                if (resource.exists()) {
-                    try (InputStream in = resource.getInputStream()) {
-                        Files.copy(in, target, StandardCopyOption.REPLACE_EXISTING);
-                    }
-                }
-            }
-        } catch (IOException ex) {
-            throw new IllegalStateException("Failed to initialize Tess4J tessdata directory", ex);
-        }
-    }
+    private final TorTextExtractorFactory torTextExtractorFactory;
 
     public TorVerificationResponse verifyTor(
             MultipartFile torFile,
@@ -100,10 +58,8 @@ public class TorVerificationService {
         String rawText;
         try {
             byte[] bytes = torFile.getBytes();
-            rawText = "application/pdf".equals(mimeType)
-                    ? extractTextFromPdf(bytes)
-                    : extractTextFromImage(bytes);
-        } catch (IOException | TesseractException ex) {
+            rawText = torTextExtractorFactory.getExtractor(mimeType).extractText(bytes);
+        } catch (IOException | TesseractException | IllegalArgumentException ex) {
             return rejected("Cannot read TOR / Grade Slip. Please upload a clearer PDF or photo.");
         }
 
@@ -213,42 +169,6 @@ public class TorVerificationService {
                 resolvedYearLevel,
                 mismatchNotes
         );
-    }
-
-    private String extractTextFromPdf(byte[] pdfBytes) throws IOException, TesseractException {
-        try (PDDocument document = Loader.loadPDF(pdfBytes)) {
-            PDFTextStripper stripper = new PDFTextStripper();
-            String text = stripper.getText(document);
-            if (normalizeWhitespace(text).length() >= MIN_PDF_TEXT_LENGTH) {
-                return text;
-            }
-
-            // Scanned PDF fallback: render pages and OCR with Tess4J
-            PDFRenderer renderer = new PDFRenderer(document);
-            StringBuilder ocrText = new StringBuilder();
-            int pages = Math.min(document.getNumberOfPages(), MAX_OCR_PAGES);
-            Tesseract tesseract = createTesseract();
-            for (int i = 0; i < pages; i++) {
-                BufferedImage image = renderer.renderImageWithDPI(i, 250, ImageType.RGB);
-                ocrText.append(tesseract.doOCR(image)).append('\n');
-            }
-            return ocrText.toString();
-        }
-    }
-
-    private String extractTextFromImage(byte[] imageBytes) throws IOException, TesseractException {
-        BufferedImage image = ImageIO.read(new ByteArrayInputStream(imageBytes));
-        if (image == null) {
-            throw new IOException("Unreadable image bytes");
-        }
-        return createTesseract().doOCR(image);
-    }
-
-    private Tesseract createTesseract() {
-        Tesseract tesseract = new Tesseract();
-        tesseract.setDatapath(tessdataPath.toAbsolutePath().toString());
-        tesseract.setLanguage("eng");
-        return tesseract;
     }
 
     private BigDecimal extractGwa(String text) {
