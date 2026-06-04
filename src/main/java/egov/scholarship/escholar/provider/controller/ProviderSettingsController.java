@@ -24,6 +24,7 @@ import org.springframework.web.bind.annotation.RequestParam;
 import org.springframework.web.bind.annotation.RestController;
 import org.springframework.web.multipart.MultipartFile;
 
+/** Exposes profile, password, and logo endpoints for provider settings. */
 @NullMarked
 @RestController
 @RequestMapping("/api/provider/settings")
@@ -32,6 +33,7 @@ public class ProviderSettingsController {
 
     private final ProviderSettingsService providerSettingsService;
 
+    /** Returns the signed-in provider's settings profile. */
     @GetMapping("/profile")
     @PreAuthorize("hasRole('PROVIDER')")
     public ResponseEntity<ApiResponse<ProviderSettingsProfileResponse>> getProfile(
@@ -42,6 +44,7 @@ public class ProviderSettingsController {
         );
     }
 
+    /** Updates the signed-in provider's settings profile. */
     @PutMapping("/profile")
     @PreAuthorize("hasRole('PROVIDER')")
     public ResponseEntity<ApiResponse<ProviderSettingsProfileResponse>> updateProfile(
@@ -56,6 +59,7 @@ public class ProviderSettingsController {
         );
     }
 
+    /** Changes the signed-in provider's password. */
     @PatchMapping("/password")
     @PreAuthorize("hasRole('PROVIDER')")
     public ResponseEntity<ApiResponse<Void>> changePassword(
@@ -66,6 +70,7 @@ public class ProviderSettingsController {
         return ResponseEntity.ok(ApiResponse.ok("Password updated successfully.", null));
     }
 
+    /** Uploads a new organization logo for the signed-in provider. */
     @PostMapping(value = "/logo", consumes = MediaType.MULTIPART_FORM_DATA_VALUE)
     @PreAuthorize("hasRole('PROVIDER')")
     public ResponseEntity<ApiResponse<ProviderSettingsProfileResponse>> uploadLogo(
@@ -80,6 +85,7 @@ public class ProviderSettingsController {
         );
     }
 
+    /** Serves a provider's stored organization logo. */
     @GetMapping("/logo/{userId}")
     public ResponseEntity<Resource> getLogo(@PathVariable Long userId) {
         ProviderSettingsService.LogoDownload download = providerSettingsService.loadLogo(userId);

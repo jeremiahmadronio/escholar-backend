@@ -4,6 +4,7 @@ import java.time.LocalDate;
 import java.time.LocalDateTime;
 import java.util.List;
 
+/** Table row summary of a scholarship program for provider and admin views. */
 public record ProviderScholarshipSummaryResponse(
         Long id,
         String title,

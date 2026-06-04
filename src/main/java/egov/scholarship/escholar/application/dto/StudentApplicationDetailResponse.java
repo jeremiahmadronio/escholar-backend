@@ -5,6 +5,7 @@ import java.time.LocalDate;
 import java.time.LocalDateTime;
 import java.util.List;
 
+/** Full application status, TOR check, documents, essays, and coordination details for students. */
 public record StudentApplicationDetailResponse(
         Long id,
         String referenceCode,

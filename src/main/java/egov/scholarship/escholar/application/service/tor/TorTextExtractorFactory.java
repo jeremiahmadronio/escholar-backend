@@ -14,6 +14,7 @@ public class TorTextExtractorFactory {
 
     private final List<TorTextExtractor> extractors;
 
+    /** Returns the first extractor strategy that supports the given MIME type. */
     public TorTextExtractor getExtractor(String mimeType) {
         return extractors.stream()
                 .filter(extractor -> extractor.supports(mimeType))

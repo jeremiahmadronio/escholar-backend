@@ -4,6 +4,7 @@ import java.math.BigDecimal;
 import java.time.LocalDateTime;
 import java.util.List;
 
+/** Full applicant, TOR verification, document, and essay details for provider review. */
 public record ProviderApplicationDetailResponse(
         Long id,
         String referenceCode,

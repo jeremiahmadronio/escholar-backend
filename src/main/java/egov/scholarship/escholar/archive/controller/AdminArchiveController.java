@@ -18,6 +18,7 @@ import org.springframework.web.bind.annotation.RequestMapping;
 import org.springframework.web.bind.annotation.RequestParam;
 import org.springframework.web.bind.annotation.RestController;
 
+/** Exposes archive summary stats and table endpoints for admins. */
 @NullMarked
 @RestController
 @RequestMapping("/api/admin/archive")
@@ -26,12 +27,14 @@ public class AdminArchiveController {
 
     private final AdminArchiveService adminArchiveService;
 
+    /** Returns counts of archived and recently deleted accounts. */
     @GetMapping("/stats")
     @PreAuthorize("hasRole('ADMIN')")
     public ResponseEntity<ApiResponse<ArchiveStatsResponse>> getStats() {
         return ResponseEntity.ok(ApiResponse.ok(adminArchiveService.getStats()));
     }
 
+    /** Returns a paginated table of archived and soft-deleted accounts. */
     @GetMapping("/table")
     @PreAuthorize("hasRole('ADMIN')")
     public ResponseEntity<ApiResponse<PageResponse<ArchiveAccountSummaryResponse>>> listArchiveTable(

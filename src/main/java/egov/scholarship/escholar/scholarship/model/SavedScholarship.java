@@ -18,6 +18,7 @@ import lombok.Setter;
 
 import java.time.Instant;
 
+/** Tracks a scholarship program bookmarked by a student. */
 @Entity
 @Table(
         name = "saved_scholarships",
@@ -37,10 +38,12 @@ public class SavedScholarship {
     @GeneratedValue(strategy = GenerationType.IDENTITY)
     private Long id;
 
+    /** Student user who saved the scholarship. */
     @ManyToOne(fetch = FetchType.LAZY, optional = false)
     @JoinColumn(name = "student_id", nullable = false)
     private User student;
 
+    /** Bookmarked scholarship program. */
     @ManyToOne(fetch = FetchType.LAZY, optional = false)
     @JoinColumn(name = "scholarship_id", nullable = false)
     private Scholarship scholarship;

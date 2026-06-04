@@ -31,6 +31,7 @@ import org.springframework.web.multipart.MultipartFile;
 
 import java.util.List;
 
+/** Exposes application submission, TOR verification, tracking, and coordination endpoints for students. */
 @RestController
 @RequestMapping("/api/student/applications")
 @PreAuthorize("hasRole('STUDENT')")
@@ -39,6 +40,7 @@ public class StudentApplicationController {
 
     private final StudentApplicationService studentApplicationService;
 
+    /** Returns application status counts for the signed-in student. */
     @GetMapping("/stats")
     public ResponseEntity<ApiResponse<StudentApplicationStatsResponse>> getMyApplicationStats(
             Authentication authentication
@@ -48,6 +50,7 @@ public class StudentApplicationController {
         );
     }
 
+    /** Lists applications submitted by the signed-in student. */
     @GetMapping
     public ResponseEntity<ApiResponse<List<StudentApplicationSummaryResponse>>> listMyApplications(
             Authentication authentication
@@ -57,6 +60,7 @@ public class StudentApplicationController {
         );
     }
 
+    /** Returns full details of a student's application. */
     @GetMapping("/{applicationId}")
     public ResponseEntity<ApiResponse<StudentApplicationDetailResponse>> getMyApplicationDetails(
             @PathVariable Long applicationId,
@@ -69,6 +73,7 @@ public class StudentApplicationController {
         );
     }
 
+    /** Downloads an uploaded document from the student's application. */
     @GetMapping("/{applicationId}/documents/{documentId}")
     public ResponseEntity<Resource> downloadMyApplicationDocument(
             @PathVariable Long applicationId,
@@ -89,6 +94,7 @@ public class StudentApplicationController {
                 .body(download.resource());
     }
 
+    /** Cancels a pending application owned by the signed-in student. */
     @PatchMapping("/{applicationId}/cancel")
     public ResponseEntity<ApiResponse<Void>> cancelApplication(
             @PathVariable Long applicationId,
@@ -98,6 +104,7 @@ public class StudentApplicationController {
         return ResponseEntity.ok(ApiResponse.okMessage("Application cancelled."));
     }
 
+    /** Submits grant claiming contact details for an approved application. */
     @PatchMapping("/{applicationId}/contact-info")
     public ResponseEntity<ApiResponse<Void>> submitContactInfo(
             @PathVariable Long applicationId,
@@ -108,6 +115,7 @@ public class StudentApplicationController {
         return ResponseEntity.ok(ApiResponse.okMessage("Contact information submitted to provider."));
     }
 
+    /** Lists grant coordination messages for an approved application. */
     @GetMapping("/{applicationId}/messages")
     public ResponseEntity<ApiResponse<List<ApplicationMessageResponse>>> listMessages(
             @PathVariable Long applicationId,
@@ -118,6 +126,7 @@ public class StudentApplicationController {
         );
     }
 
+    /** Sends a grant coordination message to the scholarship provider. */
     @PostMapping("/{applicationId}/messages")
     public ResponseEntity<ApiResponse<ApplicationMessageResponse>> sendMessage(
             @PathVariable Long applicationId,
@@ -132,6 +141,7 @@ public class StudentApplicationController {
         );
     }
 
+    /** Runs TOR extraction and profile matching before application submission. */
     @PostMapping(value = "/{scholarshipId}/verify-tor", consumes = MediaType.MULTIPART_FORM_DATA_VALUE)
     public ResponseEntity<ApiResponse<TorVerificationResponse>> verifyTor(
             @PathVariable Long scholarshipId,
@@ -146,6 +156,7 @@ public class StudentApplicationController {
         return ResponseEntity.ok(ApiResponse.ok(response));
     }
 
+    /** Submits a scholarship application with uploaded documents and essay answers. */
     @PostMapping(value = "/{scholarshipId}", consumes = MediaType.MULTIPART_FORM_DATA_VALUE)
     public ResponseEntity<ApiResponse<StudentApplicationSubmitResponse>> submitApplication(
             @PathVariable Long scholarshipId,

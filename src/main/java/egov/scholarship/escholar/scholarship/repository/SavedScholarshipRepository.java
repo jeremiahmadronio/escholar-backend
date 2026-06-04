@@ -8,8 +8,10 @@ import org.springframework.data.repository.query.Param;
 import java.util.List;
 import java.util.Set;
 
+/** Repository for managing scholarships bookmarked by students. */
 public interface SavedScholarshipRepository extends JpaRepository<SavedScholarship, Long> {
 
+    /** Loads a student's saved scholarships with their scholarship and provider details. */
     @Query("""
             select ss from SavedScholarship ss
             join fetch ss.scholarship s
@@ -20,6 +22,7 @@ public interface SavedScholarshipRepository extends JpaRepository<SavedScholarsh
             """)
     List<SavedScholarship> findByStudentIdWithScholarshipOrderByCreatedAtDesc(@Param("studentId") Long studentId);
 
+    /** Returns the IDs of scholarships bookmarked by the given student. */
     @Query("select ss.scholarship.id from SavedScholarship ss where ss.student.id = :studentId")
     Set<Long> findSavedScholarshipIdsByStudentId(@Param("studentId") Long studentId);
 

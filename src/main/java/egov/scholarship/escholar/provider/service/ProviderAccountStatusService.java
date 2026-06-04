@@ -43,6 +43,7 @@ public class ProviderAccountStatusService {
     private final AuditLogService auditLogService;
     private final ProviderSupport providerSupport;
 
+    /** Locks or unlocks a provider account and records the change in the audit log. */
     @Transactional
     public ProviderResponse lockProvider(
             Long providerId,
@@ -91,6 +92,7 @@ public class ProviderAccountStatusService {
         return providerSupport.toResponseWithDocuments(profile);
     }
 
+    /** Archives a provider account and closes its pending applications. */
     @Transactional
     public ProviderResponse archiveProvider(
             Long providerId,
@@ -122,6 +124,7 @@ public class ProviderAccountStatusService {
         return providerSupport.toResponseWithDocuments(profile);
     }
 
+    /** Soft-deletes a provider account and closes its pending applications. */
     @Transactional
     public ProviderResponse temporaryDeleteProvider(
             Long providerId,
@@ -172,6 +175,7 @@ public class ProviderAccountStatusService {
         return providerSupport.toResponseWithDocuments(profile);
     }
 
+    /** Permanently marks a provider account as hard-deleted and closes pending applications. */
     @Transactional
     public ProviderResponse permanentDeleteProvider(
             Long providerId,
@@ -226,6 +230,7 @@ public class ProviderAccountStatusService {
         return providerSupport.toResponseWithDocuments(profile);
     }
 
+    /** Restores an archived or soft-deleted provider account back to active status. */
     @Transactional
     public ProviderResponse restoreProvider(
             Long providerId,

@@ -6,6 +6,7 @@ import org.springframework.stereotype.Repository;
 
 import java.util.List;
 
+/** Repository for managing required document definitions per scholarship. */
 @Repository
 public interface ScholarshipRequirementRepository extends JpaRepository<ScholarshipRequirement, Long> {
     List<ScholarshipRequirement> findByScholarshipIdOrderBySortOrderAsc(Long scholarshipId);

@@ -24,6 +24,7 @@ import org.springframework.web.bind.annotation.RestController;
 
 import java.util.Map;
 
+/** Exposes authentication, registration, MFA, Google OAuth, and password reset endpoints. */
 @RestController
 @RequestMapping("/api/auth")
 @RequiredArgsConstructor
@@ -31,12 +32,14 @@ public class AuthController {
 
     private final AuthService authService;
 
+    /** Checks if an email address is available for registration. */
     @GetMapping("/check-email")
     public ResponseEntity<ApiResponse<Map<String, Boolean>>> checkEmail(@RequestParam String email) {
         boolean available = authService.isEmailAvailable(email);
         return ResponseEntity.ok(ApiResponse.ok(Map.of("available", available)));
     }
 
+    /** Registers a new student account and returns session tokens. */
     @PostMapping("/register")
     public ResponseEntity<ApiResponse<AuthResponse>> registerStudent(
             @Valid @RequestBody RegisterStudentRequest request,
@@ -47,6 +50,7 @@ public class AuthController {
                 .body(ApiResponse.ok("Account created. Please complete your profile setup.", response));
     }
 
+    /** Signs in a user with email and password or starts MFA verification. */
     @PostMapping("/login")
     public ResponseEntity<ApiResponse<AuthResponse>> login(
             @Valid @RequestBody LoginRequest request,
@@ -59,6 +63,7 @@ public class AuthController {
         return ResponseEntity.ok(ApiResponse.ok(message, response));
     }
 
+    /** Verifies an MFA code and issues session tokens. */
     @PostMapping("/mfa/verify")
     public ResponseEntity<ApiResponse<AuthResponse>> verifyMfa(
             @Valid @RequestBody MfaVerifyRequest request,
@@ -68,12 +73,14 @@ public class AuthController {
         return ResponseEntity.ok(ApiResponse.ok("MFA verified successfully.", response));
     }
 
+    /** Re-sends an MFA verification code to the user's email. */
     @PostMapping("/mfa/resend")
     public ResponseEntity<ApiResponse<Void>> resendMfa(@Valid @RequestBody ForgotPasswordRequest request) {
         authService.resendMfaCode(request);
         return ResponseEntity.ok(ApiResponse.okMessage("A new verification code has been sent to your email."));
     }
 
+    /** Authenticates or registers a student using a Google ID token. */
     @PostMapping("/google")
     public ResponseEntity<ApiResponse<AuthResponse>> googleAuth(
             @Valid @RequestBody GoogleAuthRequest request,
@@ -83,24 +90,28 @@ public class AuthController {
         return ResponseEntity.ok(ApiResponse.ok("Signed in with Google.", response));
     }
 
+    /** Sends a password reset code to the user's email. */
     @PostMapping("/forgot-password")
     public ResponseEntity<ApiResponse<Void>> forgotPassword(@Valid @RequestBody ForgotPasswordRequest request) {
         authService.requestPasswordReset(request);
         return ResponseEntity.ok(ApiResponse.okMessage("Verification code sent to your email."));
     }
 
+    /** Validates a password reset code before setting a new password. */
     @PostMapping("/forgot-password/verify")
     public ResponseEntity<ApiResponse<Void>> verifyResetCode(@Valid @RequestBody MfaVerifyRequest request) {
         authService.verifyPasswordResetCode(request);
         return ResponseEntity.ok(ApiResponse.okMessage("Verification code confirmed."));
     }
 
+    /** Resets the user's password using a verified reset code. */
     @PostMapping("/forgot-password/reset")
     public ResponseEntity<ApiResponse<Void>> resetPassword(@Valid @RequestBody ResetPasswordRequest request) {
         authService.resetPassword(request);
         return ResponseEntity.ok(ApiResponse.okMessage("Password updated successfully."));
     }
 
+    /** Revokes the provided refresh token to log out. */
     @PostMapping("/logout")
     public ResponseEntity<ApiResponse<Void>> logout(@RequestBody(required = false) Map<String, String> body) {
         String refreshToken = body != null ? body.get("refreshToken") : null;
@@ -108,6 +119,7 @@ public class AuthController {
         return ResponseEntity.ok(ApiResponse.okMessage("Logged out successfully."));
     }
 
+    /** Returns the currently authenticated user's session info. */
     @GetMapping("/me")
     public ResponseEntity<ApiResponse<AuthResponse>> me(Authentication authentication) {
         AuthResponse response = authService.getCurrentUser(authentication.getName());

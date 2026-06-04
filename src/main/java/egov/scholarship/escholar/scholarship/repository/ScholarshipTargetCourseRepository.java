@@ -7,6 +7,7 @@ import org.springframework.stereotype.Repository;
 import java.util.Collection;
 import java.util.List;
 
+/** Repository for managing target course groups attached to scholarships. */
 @Repository
 public interface ScholarshipTargetCourseRepository extends JpaRepository<ScholarshipTargetCourse, Long> {
     List<ScholarshipTargetCourse> findByScholarshipId(Long scholarshipId);

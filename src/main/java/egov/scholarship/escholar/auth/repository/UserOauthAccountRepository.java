@@ -7,6 +7,7 @@ import org.springframework.stereotype.Repository;
 
 import java.util.Optional;
 
+/** Repository for looking up linked external OAuth accounts. */
 @Repository
 public interface UserOauthAccountRepository extends JpaRepository<UserOauthAccount, Long> {
     Optional<UserOauthAccount> findByProviderAndProviderUserId(OauthProvider provider, String providerUserId);

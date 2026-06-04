@@ -14,9 +14,11 @@ import org.springframework.stereotype.Repository;
 
 import java.util.Optional;
 
+/** Repository for student profile queries and admin student table pagination. */
 @Repository
 public interface StudentProfileRepository extends JpaRepository<StudentProfile, Long> {
 
+    /** Loads a student profile with its user account while excluding a specific delete stage. */
     @Query("""
             SELECT sp FROM StudentProfile sp
             JOIN FETCH sp.user u
@@ -30,6 +32,7 @@ public interface StudentProfileRepository extends JpaRepository<StudentProfile, 
             @Param("excludedStage") DeleteStage excludedStage
     );
 
+    /** Loads a student profile with its user account regardless of delete stage. */
     @Query("""
             SELECT sp FROM StudentProfile sp
             JOIN FETCH sp.user u
@@ -41,6 +44,7 @@ public interface StudentProfileRepository extends JpaRepository<StudentProfile, 
             @Param("studentRole") Role studentRole
     );
 
+    /** Returns a paginated list of non-archived students with optional login-method and search filters. */
     @Query(
             value = """
                     SELECT new egov.scholarship.escholar.student.dto.StudentSummaryResponse(

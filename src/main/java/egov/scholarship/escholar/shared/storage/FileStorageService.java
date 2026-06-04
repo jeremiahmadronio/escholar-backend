@@ -57,6 +57,7 @@ public class FileStorageService {
         this.rootLocation = Paths.get(uploadDir).toAbsolutePath().normalize();
     }
 
+    /** Creates the base upload directories on application startup. */
     @PostConstruct
     public void init() {
         try {
@@ -68,26 +69,32 @@ public class FileStorageService {
         }
     }
 
+    /** Validates and stores a verification document uploaded for a provider. */
     public String storeProviderDocument(Long providerId, MultipartFile file) {
         return store(file, "providers/" + providerId + "/documents", ALLOWED_DOCUMENT_MIME_TYPES, MAX_DOCUMENT_BYTES);
     }
 
+    /** Validates and stores a logo or photo uploaded for a provider. */
     public String storeProviderPhoto(Long providerId, MultipartFile file) {
         return store(file, "providers/" + providerId + "/photos", ALLOWED_PHOTO_MIME_TYPES, MAX_PHOTO_BYTES);
     }
 
+    /** Validates and stores a profile photo uploaded by an admin. */
     public String storeAdminPhoto(Long userId, MultipartFile file) {
         return store(file, "admins/" + userId + "/photos", ALLOWED_PHOTO_MIME_TYPES, MAX_PHOTO_BYTES);
     }
 
+    /** Validates and stores a profile photo uploaded by a student. */
     public String storeStudentPhoto(Long userId, MultipartFile file) {
         return store(file, "students/" + userId + "/photos", ALLOWED_PHOTO_MIME_TYPES, MAX_PHOTO_BYTES);
     }
 
+    /** Validates and stores a document uploaded for a student scholarship application. */
     public String storeApplicationDocument(Long applicationId, MultipartFile file) {
         return store(file, "applications/" + applicationId + "/documents", ALLOWED_DOCUMENT_MIME_TYPES, MAX_DOCUMENT_BYTES);
     }
 
+    /** Loads a stored file as a readable resource after checking for path traversal. */
     public Resource loadAsResource(String relativePath) {
         try {
             Path resolved = resolveSafePath(relativePath);
@@ -101,6 +108,7 @@ public class FileStorageService {
         }
     }
 
+    /** Deletes a stored file if it exists on disk. */
     public void deleteIfExists(String relativePath) {
         if (relativePath == null || relativePath.isBlank()) {
             return;

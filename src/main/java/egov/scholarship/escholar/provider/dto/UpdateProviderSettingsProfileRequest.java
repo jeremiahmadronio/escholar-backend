@@ -3,6 +3,7 @@ package egov.scholarship.escholar.provider.dto;
 import jakarta.validation.constraints.NotBlank;
 import jakarta.validation.constraints.Size;
 
+/** Request payload for updating a provider's own settings profile. */
 public record UpdateProviderSettingsProfileRequest(
         @NotBlank(message = "Organization name is required.")
         @Size(max = 200, message = "Organization name must not exceed 200 characters.")

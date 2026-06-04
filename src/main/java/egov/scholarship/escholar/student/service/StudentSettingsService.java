@@ -24,6 +24,7 @@ import org.springframework.web.multipart.MultipartFile;
 import java.time.LocalDateTime;
 import java.util.Locale;
 
+/** Manages student profile settings, photo uploads, and password updates. */
 @Service
 @RequiredArgsConstructor
 public class StudentSettingsService {
@@ -34,6 +35,7 @@ public class StudentSettingsService {
     private final PasswordEncoder passwordEncoder;
     private final FileStorageService fileStorageService;
 
+    /** Returns the student's current account and profile settings. */
     @Transactional(readOnly = true)
     public StudentSettingsProfileResponse getProfile(String email) {
         User user = findActiveUser(email);
@@ -41,6 +43,7 @@ public class StudentSettingsService {
         return toResponse(user, profile);
     }
 
+    /** Updates editable student settings such as username, name, suffix, and contact info. */
     @Transactional
     public StudentSettingsProfileResponse updateProfile(
             String email,
@@ -63,6 +66,7 @@ public class StudentSettingsService {
         return toResponse(user, saved);
     }
 
+    /** Verifies the current password and updates it to a new password. */
     @Transactional
     public void changePassword(String email, ChangeAdminPasswordRequest request) {
         if (!request.newPassword().equals(request.confirmPassword())) {
@@ -87,6 +91,7 @@ public class StudentSettingsService {
         userCredentialRepository.save(credential);
     }
 
+    /** Stores a new profile photo for the student and deletes the previous local file. */
     @Transactional
     public StudentSettingsProfileResponse uploadPhoto(String email, MultipartFile file) {
         User user = findActiveUser(email);
@@ -104,6 +109,7 @@ public class StudentSettingsService {
         return toResponse(user, saved);
     }
 
+    /** Loads the student's stored profile photo as a downloadable resource. */
     @Transactional(readOnly = true)
     public PhotoDownload loadPhoto(Long userId) {
         StudentProfile profile = findStudentProfile(userId);

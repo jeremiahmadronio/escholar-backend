@@ -23,6 +23,7 @@ import org.hibernate.annotations.UpdateTimestamp;
 
 import java.time.LocalDateTime;
 
+/** Stores a student's essay response for an application prompt. */
 @Entity
 @Table(
         name = "application_essay_answers",
@@ -46,14 +47,17 @@ public class ApplicationEssayAnswer {
     @GeneratedValue(strategy = GenerationType.IDENTITY)
     private Long id;
 
+    /** Application that contains this essay response. */
     @ManyToOne(fetch = FetchType.LAZY, optional = false)
     @JoinColumn(name = "application_id", nullable = false)
     private Application application;
 
+    /** Essay prompt being answered. */
     @ManyToOne(fetch = FetchType.LAZY, optional = false)
     @JoinColumn(name = "prompt_id", nullable = false)
     private ScholarshipEssayPrompt prompt;
 
+    /** Encrypted essay response written by the student. */
     @Convert(converter = AesStringConverter.class)
     @Column(name = "answer_text", nullable = false, columnDefinition = "TEXT")
     private String answerText;

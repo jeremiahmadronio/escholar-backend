@@ -7,6 +7,7 @@ import jakarta.validation.constraints.NotNull;
 import jakarta.validation.constraints.Pattern;
 import jakarta.validation.constraints.Size;
 
+/** Request payload for creating a new scholarship provider account. */
 public record CreateProviderRequest(
         @NotBlank(message = "Email is required")
         @Email(message = "Invalid email format")

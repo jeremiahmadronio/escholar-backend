@@ -23,6 +23,7 @@ import java.math.BigDecimal;
 import java.time.LocalDate;
 import java.time.LocalDateTime;
 
+/** Stores personal, contact, and academic details for a student account. */
 @Entity
 @Table(name = "student_profiles")
 @Getter
@@ -35,6 +36,7 @@ public class StudentProfile {
     @Column(name = "user_id")
     private Long userId;
 
+    /** User account linked to this student profile. */
     @OneToOne(fetch = FetchType.LAZY, optional = false)
     @MapsId
     @JoinColumn(name = "user_id", nullable = false)
@@ -52,14 +54,17 @@ public class StudentProfile {
     @Column(name = "suffix", length = 20)
     private String suffix;
 
+    /** Encrypted date of birth. */
     @Convert(converter = AesLocalDateConverter.class)
     @Column(name = "birthdate", length = 255)
     private LocalDate birthdate;
 
+    /** Encrypted mobile or contact number. */
     @Convert(converter = AesStringConverter.class)
     @Column(name = "contact_no", length = 255)
     private String contactNo;
 
+    /** Encrypted street address line. */
     @Convert(converter = AesStringConverter.class)
     @Column(name = "street", length = 512)
     private String street;

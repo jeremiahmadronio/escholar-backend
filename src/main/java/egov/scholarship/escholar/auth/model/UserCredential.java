@@ -10,6 +10,7 @@ import org.hibernate.annotations.UpdateTimestamp;
 
 import java.time.LocalDateTime;
 
+/** Stores password credentials and login lockout state for a local user account. */
 @Entity
 @Table(name = "user_credentials")
 @Getter
@@ -23,6 +24,7 @@ public class UserCredential {
     @Column(name = "user_id")
     private Long userId;
 
+    /** User account that owns these password credentials. */
     @OneToOne(fetch = FetchType.LAZY, optional = false)
     @MapsId
     @JoinColumn(name = "user_id", nullable = false)
@@ -52,6 +54,7 @@ public class UserCredential {
     @UpdateTimestamp
     private LocalDateTime updatedAt;
 
+    /** Admin account that provisioned this credential, if created by an admin. */
     @ManyToOne(fetch = FetchType.LAZY)
     @JoinColumn(name = "created_by")
     private User createdBy;

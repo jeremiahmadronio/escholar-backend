@@ -25,6 +25,7 @@ import org.hibernate.type.SqlTypes;
 import java.time.LocalDateTime;
 import java.util.Map;
 
+/** Records an audit trail entry for user, provider, scholarship, and admin actions. */
 @Entity
 @Table(
         name = "audit_logs",
@@ -44,10 +45,12 @@ public class AuditLog {
     @GeneratedValue(strategy = GenerationType.IDENTITY)
     private Long id;
 
+    /** User who performed the action, or null for system-triggered events. */
     @ManyToOne(fetch = FetchType.LAZY)
     @JoinColumn(name = "actor_id")
     private User actor;
 
+    /** Role of the actor at the time of the action. */
     @Enumerated(EnumType.STRING)
     @Column(name = "actor_role", length = 20)
     private Role actorRole;
@@ -64,10 +67,12 @@ public class AuditLog {
     @Column(name = "entity_id")
     private Long entityId;
 
+    /** JSON snapshot of field values before the change. */
     @JdbcTypeCode(SqlTypes.JSON)
     @Column(name = "old_values", columnDefinition = "jsonb")
     private Map<String, Object> oldValues;
 
+    /** JSON snapshot of field values after the change. */
     @JdbcTypeCode(SqlTypes.JSON)
     @Column(name = "new_values", columnDefinition = "jsonb")
     private Map<String, Object> newValues;

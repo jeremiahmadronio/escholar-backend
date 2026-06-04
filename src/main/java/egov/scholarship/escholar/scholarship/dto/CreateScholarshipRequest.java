@@ -11,6 +11,7 @@ import java.math.BigDecimal;
 import java.time.LocalDate;
 import java.util.List;
 
+/** Request payload for creating or updating a scholarship program. */
 public record CreateScholarshipRequest(
         @NotBlank(message = "Program title is required.")
         @Size(max = 200, message = "Program title must not exceed 200 characters.")

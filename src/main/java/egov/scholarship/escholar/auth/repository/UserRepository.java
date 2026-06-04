@@ -21,6 +21,7 @@ import java.util.Collection;
 import java.util.List;
 import java.util.Optional;
 
+/** Repository for user account lookups, archive queries, and dashboard aggregations. */
 @Repository
 public interface UserRepository extends JpaRepository<User, Long> {
     boolean existsByEmailIgnoreCase(String email);
@@ -31,6 +32,7 @@ public interface UserRepository extends JpaRepository<User, Long> {
     Optional<User> findByEmailIgnoreCase(String email);
     Optional<User> findByEmailIgnoreCaseAndDeleteStageNot(String email, DeleteStage deleteStage);
 
+    /** Aggregates counts of archived and soft-deleted accounts for the archive summary cards. */
     @Query("""
             SELECT new egov.scholarship.escholar.archive.dto.ArchiveStatsResponse(
                 SUM(CASE WHEN u.deleteStage = :noneStage AND u.deletedAt IS NULL AND u.status = :archiveStatus THEN 1L ELSE 0L END),
@@ -54,6 +56,7 @@ public interface UserRepository extends JpaRepository<User, Long> {
             @Param("startOfMonth") LocalDateTime startOfMonth
     );
 
+    /** Returns a paginated list of archived or soft-deleted provider and student accounts. */
     @Query(
             value = """
                     SELECT new egov.scholarship.escholar.archive.dto.ArchiveAccountSummaryResponse(
@@ -119,6 +122,7 @@ public interface UserRepository extends JpaRepository<User, Long> {
             Pageable pageable
     );
 
+    /** Marks expired soft-deleted accounts as hard-deleted and inactive. */
     @Modifying
     @Query("""
             UPDATE User u
@@ -138,6 +142,7 @@ public interface UserRepository extends JpaRepository<User, Long> {
             @Param("now") LocalDateTime now
     );
 
+    /** Returns creation timestamps of active users within a date range for registration trend charts. */
     @Query("""
             SELECT u.role, u.createdAt
             FROM User u
@@ -157,6 +162,7 @@ public interface UserRepository extends JpaRepository<User, Long> {
             @Param("endExclusive") LocalDateTime endExclusive
     );
 
+    /** Counts active, non-deleted users matching the given roles. */
     @Query("""
             SELECT COUNT(u)
             FROM User u
@@ -171,6 +177,7 @@ public interface UserRepository extends JpaRepository<User, Long> {
             @Param("activeStatus") Status activeStatus
     );
 
+    /** Computes total and active provider, student, archive, and soft-delete counts for the admin dashboard. */
     @Query("""
             SELECT new egov.scholarship.escholar.admin.dto.AdminDashboardOverviewResponse$DashboardCounts(
                 SUM(CASE WHEN u.role = :providerRole AND u.deleteStage = :noneStage AND u.deletedAt IS NULL AND u.status <> :archiveStatus THEN 1L ELSE 0L END),
@@ -191,6 +198,7 @@ public interface UserRepository extends JpaRepository<User, Long> {
             @Param("archiveStatus") Status archiveStatus
     );
 
+    /** Returns the most recently created active provider and student accounts. */
     @Query("""
             SELECT new egov.scholarship.escholar.admin.dto.AdminDashboardOverviewResponse$RecentAccountItem(
                 u.id,

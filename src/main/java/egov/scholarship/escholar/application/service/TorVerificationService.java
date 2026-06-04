@@ -19,6 +19,7 @@ import java.util.Locale;
 import java.util.regex.Matcher;
 import java.util.regex.Pattern;
 
+/** Extracts and checks student identity, GWA, and academic details from uploaded TOR files. */
 @Service
 @RequiredArgsConstructor
 public class TorVerificationService {
@@ -45,6 +46,7 @@ public class TorVerificationService {
     private final FileTypeValidationService fileTypeValidationService;
     private final TorTextExtractorFactory torTextExtractorFactory;
 
+    /** Extracts text from the uploaded TOR and checks name, GWA, school, course, and year level. */
     public TorVerificationResponse verifyTor(
             MultipartFile torFile,
             StudentProfile student,

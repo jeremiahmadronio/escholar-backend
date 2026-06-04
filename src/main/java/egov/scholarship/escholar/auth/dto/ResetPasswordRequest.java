@@ -5,6 +5,7 @@ import jakarta.validation.constraints.NotBlank;
 import jakarta.validation.constraints.Pattern;
 import jakarta.validation.constraints.Size;
 
+/** Request payload for setting a new password after OTP verification. */
 public record ResetPasswordRequest(
         @NotBlank(message = "Email is required")
         @Email(message = "Invalid email format")

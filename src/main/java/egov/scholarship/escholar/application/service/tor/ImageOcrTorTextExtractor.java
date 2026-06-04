@@ -18,11 +18,13 @@ public class ImageOcrTorTextExtractor implements TorTextExtractor {
 
     private final TesseractEngineProvider tesseractEngineProvider;
 
+    /** Returns true when the detected MIME type is an image format. */
     @Override
     public boolean supports(String mimeType) {
         return mimeType != null && mimeType.startsWith("image/");
     }
 
+    /** Reads the image bytes and runs Tess4J OCR to extract text. */
     @Override
     public String extractText(byte[] imageBytes) throws IOException, TesseractException {
         BufferedImage image = ImageIO.read(new ByteArrayInputStream(imageBytes));

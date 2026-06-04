@@ -15,6 +15,7 @@ import lombok.Getter;
 import lombok.NoArgsConstructor;
 import lombok.Setter;
 
+/** Maps an eligible course group to a scholarship program. */
 @Entity
 @Table(
         name = "scholarship_target_courses",
@@ -35,6 +36,7 @@ public class ScholarshipTargetCourse {
     @GeneratedValue(strategy = GenerationType.IDENTITY)
     private Long id;
 
+    /** Scholarship program linked to this course group. */
     @ManyToOne(fetch = FetchType.LAZY, optional = false)
     @JoinColumn(name = "scholarship_id", nullable = false)
     private Scholarship scholarship;

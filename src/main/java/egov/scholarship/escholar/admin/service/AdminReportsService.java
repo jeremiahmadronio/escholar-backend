@@ -38,6 +38,7 @@ public class AdminReportsService {
 
     private final UserRepository userRepository;
 
+    /** Builds registration and application metrics over the requested date range. */
     @Transactional(readOnly = true)
     public AdminReportsOverviewResponse getOverview(LocalDate requestedStartDate, LocalDate requestedEndDate) {
         LocalDate endDate = requestedEndDate != null ? requestedEndDate : LocalDate.now();

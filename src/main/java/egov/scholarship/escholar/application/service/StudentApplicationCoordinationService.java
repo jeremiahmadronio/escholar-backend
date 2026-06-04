@@ -32,6 +32,7 @@ public class StudentApplicationCoordinationService {
     private final ApplicationRepository applicationRepository;
     private final ApplicationMessageRepository applicationMessageRepository;
 
+    /** Saves the student's contact number, preferred channel, and notes for an approved grant. */
     @Transactional
     public void submitContactInfo(
             Long applicationId,
@@ -60,6 +61,7 @@ public class StudentApplicationCoordinationService {
         applicationRepository.save(application);
     }
 
+    /** Lists grant coordination messages for an approved application owned by the student. */
     @Transactional(readOnly = true)
     public List<ApplicationMessageResponse> listMessages(Long applicationId, String studentEmail) {
         User studentUser = resolveStudentUser(studentEmail);
@@ -75,6 +77,7 @@ public class StudentApplicationCoordinationService {
                 .toList();
     }
 
+    /** Sends a grant coordination message from the student to the provider. */
     @Transactional
     public ApplicationMessageResponse sendMessage(
             Long applicationId,

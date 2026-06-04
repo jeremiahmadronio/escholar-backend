@@ -5,6 +5,7 @@ import jakarta.validation.constraints.Size;
 
 import java.time.LocalDateTime;
 
+/** Request payload for locking or unlocking an account with duration and remarks. */
 public record LockProviderRequest(
         @Future(message = "lockUntil must be in the future")
         LocalDateTime lockUntil,

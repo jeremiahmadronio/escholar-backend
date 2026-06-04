@@ -15,6 +15,7 @@ import lombok.Getter;
 import lombok.NoArgsConstructor;
 import lombok.Setter;
 
+/** Defines an essay question for a scholarship program. */
 @Entity
 @Table(
         name = "scholarship_essay_prompts",
@@ -35,6 +36,7 @@ public class ScholarshipEssayPrompt {
     @GeneratedValue(strategy = GenerationType.IDENTITY)
     private Long id;
 
+    /** Scholarship program that asks this essay prompt. */
     @ManyToOne(fetch = FetchType.LAZY, optional = false)
     @JoinColumn(name = "scholarship_id", nullable = false)
     private Scholarship scholarship;

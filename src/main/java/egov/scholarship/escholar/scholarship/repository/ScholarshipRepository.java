@@ -11,6 +11,7 @@ import org.springframework.stereotype.Repository;
 import java.util.List;
 import java.util.Optional;
 
+/** Repository for querying and managing scholarship program records. */
 @Repository
 public interface ScholarshipRepository extends JpaRepository<Scholarship, Long> {
 
@@ -18,6 +19,7 @@ public interface ScholarshipRepository extends JpaRepository<Scholarship, Long> 
 
     Optional<Scholarship> findByIdAndProviderUserIdAndDeletedAtIsNull(Long id, Long providerId);
 
+    /** Returns all published, non-deleted scholarships from active non-archived providers. */
     @Query("""
             SELECT s
             FROM Scholarship s
@@ -35,6 +37,7 @@ public interface ScholarshipRepository extends JpaRepository<Scholarship, Long> 
             @Param("archiveStatus") Status archiveStatus
     );
 
+    /** Counts all published, non-deleted scholarships from active non-archived providers. */
     @Query("""
             SELECT COUNT(s)
             FROM Scholarship s

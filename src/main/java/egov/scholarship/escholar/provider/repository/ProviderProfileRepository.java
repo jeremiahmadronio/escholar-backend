@@ -14,9 +14,11 @@ import org.springframework.stereotype.Repository;
 import java.util.List;
 import java.util.Optional;
 
+/** Repository for provider profile queries and admin provider table pagination. */
 @Repository
 public interface ProviderProfileRepository extends JpaRepository<ProviderProfile, Long> {
 
+    /** Loads a provider profile with its user account while excluding a specific delete stage. */
     @Query("""
             SELECT p FROM ProviderProfile p
             JOIN FETCH p.user u
@@ -28,6 +30,7 @@ public interface ProviderProfileRepository extends JpaRepository<ProviderProfile
             @Param("excludedStage") DeleteStage excludedStage
     );
 
+    /** Loads a provider profile with its user account regardless of delete stage. */
     @Query("""
             SELECT p FROM ProviderProfile p
             JOIN FETCH p.user u
@@ -35,6 +38,7 @@ public interface ProviderProfileRepository extends JpaRepository<ProviderProfile
             """)
     Optional<ProviderProfile> findByUserIdWithUserAnyStage(@Param("userId") Long userId);
 
+    /** Returns a paginated list of active providers with their user accounts. */
     @Query(
             value = """
                     SELECT p FROM ProviderProfile p
@@ -57,6 +61,7 @@ public interface ProviderProfileRepository extends JpaRepository<ProviderProfile
             Pageable pageable
     );
 
+    /** Returns a paginated provider summary table with scholarship counts, status, and search filters. */
     @Query(
             value = """
                     SELECT new egov.scholarship.escholar.provider.dto.ProviderSummaryResponse(

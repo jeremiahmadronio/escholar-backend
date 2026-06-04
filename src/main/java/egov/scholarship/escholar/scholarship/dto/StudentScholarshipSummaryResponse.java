@@ -4,6 +4,7 @@ import java.math.BigDecimal;
 import java.time.LocalDate;
 import java.util.List;
 
+/** Summary card payload for a scholarship shown in student browse and saved lists. */
 public record StudentScholarshipSummaryResponse(
         Long id,
         String title,

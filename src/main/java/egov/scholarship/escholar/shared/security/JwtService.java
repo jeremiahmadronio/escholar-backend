@@ -11,6 +11,7 @@ import java.nio.charset.StandardCharsets;
 import java.util.Date;
 import java.util.function.Function;
 
+/** Generates, parses, and validates signed JWT access tokens. */
 @Service
 public class JwtService {
 
@@ -23,10 +24,12 @@ public class JwtService {
         this.expirationMs = expirationMs;
     }
 
+    /** Generates a signed JWT token without a role claim. */
     public String generateToken(String subject) {
         return generateToken(subject, null);
     }
 
+    /** Generates a signed JWT token with an optional role claim. */
     public String generateToken(String subject, String role) {
         Date now = new Date();
         Date expiryDate = new Date(now.getTime() + expirationMs);
@@ -42,14 +45,17 @@ public class JwtService {
                 .compact();
     }
 
+    /** Extracts the subject email from a signed JWT token. */
     public String extractUsername(String token) {
         return extractClaim(token, Claims::getSubject);
     }
 
+    /** Extracts the role claim from a signed JWT token. */
     public String extractRole(String token) {
         return extractClaim(token, claims -> claims.get("role", String.class));
     }
 
+    /** Checks whether a JWT token belongs to the expected user and is not expired. */
     public boolean isTokenValid(String token, String expectedUsername) {
         try {
             String username = extractUsername(token);

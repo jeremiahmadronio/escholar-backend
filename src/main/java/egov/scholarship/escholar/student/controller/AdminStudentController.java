@@ -34,6 +34,7 @@ import org.springframework.web.bind.annotation.RestController;
 
 import java.util.List;
 
+/** Exposes student account management, scholarship, activity, and status endpoints for admins. */
 @NullMarked
 @RestController
 @RequestMapping("/api/admin/students")
@@ -45,6 +46,7 @@ public class AdminStudentController {
     private final StudentApplicationService studentApplicationService;
     private final AuditLogService auditLogService;
 
+    /** Returns a paginated table of non-archived student accounts. */
     @GetMapping("/table")
     @PreAuthorize("hasRole('ADMIN')")
     public ResponseEntity<ApiResponse<PageResponse<StudentSummaryResponse>>> listStudentTable(
@@ -57,12 +59,14 @@ public class AdminStudentController {
         );
     }
 
+    /** Returns detailed profile and account information for a student. */
     @GetMapping("/{studentId}")
     @PreAuthorize("hasRole('ADMIN')")
     public ResponseEntity<ApiResponse<StudentDetailResponse>> getStudent(@PathVariable Long studentId) {
         return ResponseEntity.ok(ApiResponse.ok(studentAccountService.getStudentById(studentId)));
     }
 
+    /** Lists scholarship applications submitted by the given student. */
     @GetMapping("/{studentId}/scholarships")
     @PreAuthorize("hasRole('ADMIN')")
     public ResponseEntity<ApiResponse<List<StudentApplicationSummaryResponse>>> listStudentScholarships(
@@ -73,6 +77,7 @@ public class AdminStudentController {
         );
     }
 
+    /** Lists recent audit log activity for the given student. */
     @GetMapping("/{studentId}/activity")
     @PreAuthorize("hasRole('ADMIN')")
     public ResponseEntity<ApiResponse<List<AuditLogSummaryResponse>>> listStudentActivity(
@@ -83,6 +88,7 @@ public class AdminStudentController {
         );
     }
 
+    /** Locks or unlocks a student account. */
     @PatchMapping("/{studentId}/lock")
     @PreAuthorize("hasRole('ADMIN')")
     public ResponseEntity<ApiResponse<Void>> lockStudent(
@@ -95,6 +101,7 @@ public class AdminStudentController {
         return ResponseEntity.ok(ApiResponse.okMessage("Student account locked."));
     }
 
+    /** Archives a student account. */
     @PatchMapping("/{studentId}/archive")
     @PreAuthorize("hasRole('ADMIN')")
     public ResponseEntity<ApiResponse<Void>> archiveStudent(
@@ -106,6 +113,7 @@ public class AdminStudentController {
         return ResponseEntity.ok(ApiResponse.okMessage("Student account archived."));
     }
 
+    /** Soft-deletes a student account. */
     @DeleteMapping("/{studentId}/temporary")
     @PreAuthorize("hasRole('ADMIN')")
     public ResponseEntity<ApiResponse<Void>> temporaryDeleteStudent(
@@ -117,6 +125,7 @@ public class AdminStudentController {
         return ResponseEntity.ok(ApiResponse.okMessage("Student account temporarily deleted."));
     }
 
+    /** Permanently deletes a student account. */
     @DeleteMapping("/{studentId}/permanent")
     @PreAuthorize("hasRole('ADMIN')")
     public ResponseEntity<ApiResponse<Void>> permanentDeleteStudent(
@@ -128,6 +137,7 @@ public class AdminStudentController {
         return ResponseEntity.ok(ApiResponse.okMessage("Student account permanently deleted."));
     }
 
+    /** Restores an archived or soft-deleted student account. */
     @PatchMapping("/{studentId}/restore")
     @PreAuthorize("hasRole('ADMIN')")
     public ResponseEntity<ApiResponse<Void>> restoreStudent(

@@ -18,12 +18,14 @@ import org.springframework.transaction.annotation.Transactional;
 import java.util.List;
 import java.util.Map;
 
+/** Records and queries system audit trail events. */
 @Service
 @RequiredArgsConstructor
 public class AuditLogService {
 
     private final AuditLogRepository auditLogRepository;
 
+    /** Saves an audit log entry with actor details, before/after snapshots, and request metadata. */
     public void log(
             User actor,
             String action,
@@ -53,6 +55,7 @@ public class AuditLogService {
         auditLogRepository.save(entry);
     }
 
+    /** Returns a paginated list of audit log entries filtered by search text and actor role. */
     @Transactional(readOnly = true)
     public Page<AuditLogSummaryResponse> listAuditLogTable(
             String search,
@@ -69,6 +72,7 @@ public class AuditLogService {
         );
     }
 
+    /** Returns the latest 50 audit log entries involving the given user. */
     @Transactional(readOnly = true)
     public List<AuditLogSummaryResponse> listUserActivity(Long userId) {
         return auditLogRepository.findByActorOrTargetUserId(
@@ -77,6 +81,7 @@ public class AuditLogService {
         );
     }
 
+    /** Exports up to 1,000 filtered audit log entries as a CSV string. */
     @Transactional(readOnly = true)
     public String exportAuditLogsCsv(String search, String role) {
         FilterParams filters = resolveFilters(search, role);

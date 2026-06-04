@@ -15,6 +15,7 @@ import lombok.Getter;
 import lombok.NoArgsConstructor;
 import lombok.Setter;
 
+/** Maps a priority sector to a scholarship program. */
 @Entity
 @Table(
         name = "scholarship_priority_sectors",
@@ -35,6 +36,7 @@ public class ScholarshipPrioritySector {
     @GeneratedValue(strategy = GenerationType.IDENTITY)
     private Long id;
 
+    /** Scholarship program linked to this priority sector. */
     @ManyToOne(fetch = FetchType.LAZY, optional = false)
     @JoinColumn(name = "scholarship_id", nullable = false)
     private Scholarship scholarship;

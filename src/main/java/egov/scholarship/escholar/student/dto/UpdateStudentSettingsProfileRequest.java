@@ -7,6 +7,7 @@ import jakarta.validation.constraints.Size;
 
 import java.math.BigDecimal;
 
+/** Request payload for updating a student's own settings profile. */
 public record UpdateStudentSettingsProfileRequest(
         @NotBlank(message = "First name is required.")
         @Size(max = 100, message = "First name must not exceed 100 characters.")

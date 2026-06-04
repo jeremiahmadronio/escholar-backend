@@ -26,6 +26,7 @@ public class FileTypeValidationService {
 
     private final Tika tika = new Tika();
 
+    /** Validates file size and detects the actual MIME type using Apache Tika. */
     public String validateAndDetectMimeType(MultipartFile file, String label) {
         if (file == null || file.isEmpty()) {
             throw new BadRequestException("Missing uploaded file for " + label + ".");

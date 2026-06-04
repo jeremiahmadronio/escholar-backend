@@ -46,6 +46,7 @@ import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
 
+/** Handles student application submission, TOR verification, and cancellation. */
 @Service
 @RequiredArgsConstructor
 public class StudentApplicationService {
@@ -70,11 +71,13 @@ public class StudentApplicationService {
     public record EssayAnswerInput(Long promptId, String answerText) {
     }
 
+    /** Returns full details of a student's application. */
     @Transactional(readOnly = true)
     public StudentApplicationDetailResponse getMyApplicationDetails(Long applicationId, String studentEmail) {
         return queryService.getMyApplicationDetails(applicationId, studentEmail);
     }
 
+    /** Loads an uploaded document belonging to the student's application. */
     @Transactional(readOnly = true)
     public DocumentDownload loadMyApplicationDocument(
             Long applicationId,
@@ -87,21 +90,25 @@ public class StudentApplicationService {
     public record DocumentDownload(Resource resource, MediaType mediaType, String filename) {
     }
 
+    /** Returns application status counts for the signed-in student. */
     @Transactional(readOnly = true)
     public StudentApplicationStatsResponse getMyApplicationStats(String studentEmail) {
         return queryService.getMyApplicationStats(studentEmail);
     }
 
+    /** Lists submitted applications for the signed-in student. */
     @Transactional(readOnly = true)
     public List<StudentApplicationSummaryResponse> listMyApplications(String studentEmail) {
         return queryService.listMyApplications(studentEmail);
     }
 
+    /** Lists submitted applications for a given student user ID. */
     @Transactional(readOnly = true)
     public List<StudentApplicationSummaryResponse> listApplicationsByStudentId(Long studentId) {
         return queryService.listApplicationsByStudentId(studentId);
     }
 
+    /** Cancels a pending application if it has not yet been decided. */
     @Transactional
     public void cancelMyApplication(Long applicationId, String studentEmail) {
         User studentUser = userRepository
@@ -127,6 +134,7 @@ public class StudentApplicationService {
         applicationRepository.save(application);
     }
 
+    /** Submits grant contact details for an approved application. */
     @Transactional
     public void submitContactInfo(
             Long applicationId,
@@ -136,11 +144,13 @@ public class StudentApplicationService {
         coordinationService.submitContactInfo(applicationId, studentEmail, request);
     }
 
+    /** Lists grant coordination messages for an approved application. */
     @Transactional(readOnly = true)
     public List<ApplicationMessageResponse> listMessages(Long applicationId, String studentEmail) {
         return coordinationService.listMessages(applicationId, studentEmail);
     }
 
+    /** Sends a grant coordination message from the student to the provider. */
     @Transactional
     public ApplicationMessageResponse sendMessage(
             Long applicationId,
@@ -150,6 +160,7 @@ public class StudentApplicationService {
         return coordinationService.sendMessage(applicationId, studentEmail, request);
     }
 
+    /** Verifies an uploaded TOR file against the student's profile and scholarship GWA cutoff. */
     @Transactional(readOnly = true)
     public TorVerificationResponse verifyTor(
             Long scholarshipId,
@@ -167,6 +178,7 @@ public class StudentApplicationService {
         return torVerificationService.verifyTor(torFile, student, scholarship);
     }
 
+    /** Validates requirements, verifies the TOR, stores uploaded files, and saves a new application. */
     @Transactional
     public StudentApplicationSubmitResponse submitApplication(
             Long scholarshipId,

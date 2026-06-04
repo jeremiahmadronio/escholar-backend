@@ -1,5 +1,6 @@
 package egov.scholarship.escholar.application.model;
 
+/** Possible lifecycle states of a scholarship application. */
 public enum ApplicationStatus {
     DRAFT,
     PENDING,

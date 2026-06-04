@@ -41,6 +41,7 @@ public class ScholarshipChildrenSyncService {
     private final ScholarshipRequirementRepository requirementRepository;
     private final ScholarshipEssayPromptRepository essayPromptRepository;
 
+    /** Saves unique target course groups for a scholarship. */
     public List<String> saveTargetCourses(Scholarship scholarship, List<String> rawCourses) {
         if (rawCourses == null || rawCourses.isEmpty()) {
             return List.of();
@@ -62,6 +63,7 @@ public class ScholarshipChildrenSyncService {
         return List.copyOf(unique);
     }
 
+    /** Saves unique priority sectors for a scholarship. */
     public List<String> savePrioritySectors(Scholarship scholarship, List<String> rawSectors) {
         if (rawSectors == null || rawSectors.isEmpty()) {
             return List.of();
@@ -83,6 +85,7 @@ public class ScholarshipChildrenSyncService {
         return List.copyOf(unique);
     }
 
+    /** Clears existing target courses and priority sectors before re-saving on update. */
     public void replaceCoursesAndSectors(Long scholarshipId) {
         targetCourseRepository.deleteByScholarshipId(scholarshipId);
         prioritySectorRepository.deleteByScholarshipId(scholarshipId);
@@ -90,6 +93,7 @@ public class ScholarshipChildrenSyncService {
         prioritySectorRepository.flush();
     }
 
+    /** Saves document requirement items for a newly created or duplicated scholarship. */
     public List<RequirementResponse> saveRequirements(
             Scholarship scholarship,
             List<CreateScholarshipRequest.RequirementItem> rawRequirements
@@ -128,6 +132,7 @@ public class ScholarshipChildrenSyncService {
         return saved.stream().map(this::toRequirementResponse).toList();
     }
 
+    /** Updates requirement items in place and blocks removal if student files reference them. */
     public List<RequirementResponse> syncRequirements(
             Scholarship scholarship,
             List<CreateScholarshipRequest.RequirementItem> rawRequirements
@@ -186,6 +191,7 @@ public class ScholarshipChildrenSyncService {
         return saved.stream().map(this::toRequirementResponse).toList();
     }
 
+    /** Saves up to 5 essay prompts for a newly created or duplicated scholarship. */
     public List<EssayPromptResponse> saveEssayPrompts(Scholarship scholarship, List<String> rawPrompts) {
         if (rawPrompts == null || rawPrompts.isEmpty()) {
             return List.of();
@@ -212,6 +218,7 @@ public class ScholarshipChildrenSyncService {
         return saved.stream().map(this::toEssayPromptResponse).toList();
     }
 
+    /** Updates essay prompts in place and blocks removal if student answers reference them. */
     public List<EssayPromptResponse> syncEssayPrompts(Scholarship scholarship, List<String> rawPrompts) {
         List<ScholarshipEssayPrompt> existingList =
                 essayPromptRepository.findByScholarshipIdOrderBySortOrderAsc(scholarship.getId());
@@ -258,6 +265,7 @@ public class ScholarshipChildrenSyncService {
         return saved.stream().map(this::toEssayPromptResponse).toList();
     }
 
+    /** Maps a scholarship entity and its child lists into a full response DTO. */
     public ScholarshipResponse toResponse(
             Scholarship saved,
             List<String> courses,
@@ -290,6 +298,7 @@ public class ScholarshipChildrenSyncService {
         );
     }
 
+    /** Maps a requirement entity into a response item. */
     public RequirementResponse toRequirementResponse(ScholarshipRequirement r) {
         return new RequirementResponse(
                 r.getId(),
@@ -300,6 +309,7 @@ public class ScholarshipChildrenSyncService {
         );
     }
 
+    /** Maps an essay prompt entity into a response item. */
     public EssayPromptResponse toEssayPromptResponse(ScholarshipEssayPrompt p) {
         return new EssayPromptResponse(
                 p.getId(),

@@ -13,11 +13,13 @@ import java.time.Instant;
 import java.util.Map;
 import java.util.concurrent.ConcurrentHashMap;
 
+/** Sends and verifies time-limited OTP codes over email for MFA and password resets. */
 @Slf4j
 @Service
 @RequiredArgsConstructor
 public class EmailMfaService implements MfaProvider {
 
+    /** Identifies this provider as the email OTP channel. */
     @Override
     public MfaChannel getChannel() {
         return MfaChannel.EMAIL;
@@ -31,6 +33,7 @@ public class EmailMfaService implements MfaProvider {
     private final Map<String, OtpRecord> otpStore = new ConcurrentHashMap<>();
     private final Map<String, OtpRecord> resetOtpStore = new ConcurrentHashMap<>();
 
+    /** Generates and emails a 6-digit MFA code valid for 5 minutes. */
     public void sendMfaCode(String recipientEmail) {
         String normalizedEmail = recipientEmail.trim().toLowerCase();
         String code = String.format("%06d", RANDOM.nextInt(1_000_000));
@@ -44,10 +47,12 @@ public class EmailMfaService implements MfaProvider {
         );
     }
 
+    /** Verifies and consumes the active MFA code for the given email. */
     public void verifyMfaCode(String email, String code) {
         verifyFromStore(otpStore, email, code, true);
     }
 
+    /** Generates and emails a 6-digit password reset code valid for 5 minutes. */
     public void sendPasswordResetCode(String recipientEmail) {
         String normalizedEmail = recipientEmail.trim().toLowerCase();
         String code = String.format("%06d", RANDOM.nextInt(1_000_000));
@@ -61,10 +66,12 @@ public class EmailMfaService implements MfaProvider {
         );
     }
 
+    /** Validates the password reset code without removing it from the store. */
     public void checkPasswordResetCode(String email, String code) {
         verifyFromStore(resetOtpStore, email, code, false);
     }
 
+    /** Validates and consumes the password reset code for the given email. */
     public void consumePasswordResetCode(String email, String code) {
         verifyFromStore(resetOtpStore, email, code, true);
     }

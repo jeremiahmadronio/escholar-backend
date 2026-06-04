@@ -26,6 +26,7 @@ import org.springframework.web.bind.annotation.RestController;
 
 import java.util.List;
 
+/** Exposes scholarship program CRUD, KPI, status, and duplication endpoints for providers. */
 @RestController
 @RequestMapping("/api/provider/scholarships")
 @PreAuthorize("hasRole('PROVIDER')")
@@ -34,6 +35,7 @@ public class ProviderScholarshipController {
 
     private final ProviderScholarshipService providerScholarshipService;
 
+    /** Returns scholarship KPIs for the signed-in provider. */
     @GetMapping("/kpis")
     public ResponseEntity<ApiResponse<ProviderScholarshipKpiResponse>> getKpis(
             Authentication authentication
@@ -41,6 +43,7 @@ public class ProviderScholarshipController {
         return ResponseEntity.ok(ApiResponse.ok(providerScholarshipService.getKpis(authentication)));
     }
 
+    /** Lists scholarship programs owned by the signed-in provider. */
     @GetMapping
     public ResponseEntity<ApiResponse<List<ProviderScholarshipSummaryResponse>>> listScholarships(
             Authentication authentication
@@ -48,6 +51,7 @@ public class ProviderScholarshipController {
         return ResponseEntity.ok(ApiResponse.ok(providerScholarshipService.listScholarships(authentication)));
     }
 
+    /** Returns full details of a scholarship owned by the signed-in provider. */
     @GetMapping("/{id}")
     public ResponseEntity<ApiResponse<ScholarshipResponse>> getScholarship(
             @PathVariable Long id,
@@ -56,6 +60,7 @@ public class ProviderScholarshipController {
         return ResponseEntity.ok(ApiResponse.ok(providerScholarshipService.getScholarship(id, authentication)));
     }
 
+    /** Creates a new scholarship program for the signed-in provider. */
     @PostMapping
     public ResponseEntity<ApiResponse<ScholarshipResponse>> createScholarship(
             @Valid @RequestBody CreateScholarshipRequest request,
@@ -74,6 +79,7 @@ public class ProviderScholarshipController {
                 .body(ApiResponse.ok(message, response));
     }
 
+    /** Updates an existing scholarship program owned by the signed-in provider. */
     @PutMapping("/{id}")
     public ResponseEntity<ApiResponse<ScholarshipResponse>> updateScholarship(
             @PathVariable Long id,
@@ -93,6 +99,7 @@ public class ProviderScholarshipController {
         return ResponseEntity.ok(ApiResponse.ok(message, response));
     }
 
+    /** Changes the publication status of a scholarship program. */
     @PatchMapping("/{id}/status")
     public ResponseEntity<ApiResponse<ProviderScholarshipSummaryResponse>> updateStatus(
             @PathVariable Long id,
@@ -109,6 +116,7 @@ public class ProviderScholarshipController {
         return ResponseEntity.ok(ApiResponse.ok("Scholarship status updated.", updated));
     }
 
+    /** Creates a draft duplicate of an existing scholarship program. */
     @PostMapping("/{id}/duplicate")
     public ResponseEntity<ApiResponse<ProviderScholarshipSummaryResponse>> duplicateScholarship(
             @PathVariable Long id,
@@ -124,6 +132,7 @@ public class ProviderScholarshipController {
                 .body(ApiResponse.ok("Scholarship duplicated as draft.", copy));
     }
 
+    /** Soft-deletes a scholarship program owned by the signed-in provider. */
     @DeleteMapping("/{id}")
     public ResponseEntity<ApiResponse<Void>> deleteScholarship(
             @PathVariable Long id,

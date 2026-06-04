@@ -5,6 +5,7 @@ import com.fasterxml.jackson.annotation.JsonInclude;
 import java.time.Instant;
 import java.util.Map;
 
+/** Standard error payload returned when an API request fails. */
 @JsonInclude(JsonInclude.Include.NON_NULL)
 public record ErrorResponse(
         boolean success,

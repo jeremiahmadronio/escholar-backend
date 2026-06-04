@@ -25,6 +25,7 @@ public class AdminArchiveService {
 
     private final UserRepository userRepository;
 
+    /** Returns summary counts of archived and recently deleted accounts. */
     @Transactional(readOnly = true)
     public ArchiveStatsResponse getStats() {
         LocalDateTime startOfMonth = LocalDate.now().withDayOfMonth(1).atStartOfDay();
@@ -39,6 +40,7 @@ public class AdminArchiveService {
         );
     }
 
+    /** Returns a paginated list of archived or soft-deleted accounts matching the filters. */
     @Transactional(readOnly = true)
     public Page<ArchiveAccountSummaryResponse> listArchiveTable(
             String state,

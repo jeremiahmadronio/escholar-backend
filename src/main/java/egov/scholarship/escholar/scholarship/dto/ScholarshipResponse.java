@@ -5,6 +5,7 @@ import java.time.LocalDate;
 import java.time.LocalDateTime;
 import java.util.List;
 
+/** Full scholarship details returned to providers and admins. */
 public record ScholarshipResponse(
         Long id,
         String title,

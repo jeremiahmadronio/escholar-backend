@@ -27,6 +27,7 @@ public class StudentAccountService {
     private final StudentProfileRepository studentProfileRepository;
     private final UserOauthAccountRepository userOauthAccountRepository;
 
+    /** Returns detailed profile and account info for a single student. */
     @Transactional(readOnly = true)
     public StudentDetailResponse getStudentById(Long studentId) {
         StudentProfile profile = studentProfileRepository
@@ -80,6 +81,7 @@ public class StudentAccountService {
         return sb.toString();
     }
 
+    /** Returns a paginated list of non-archived students with login-method and search filters. */
     @Transactional(readOnly = true)
     public Page<StudentSummaryResponse> listStudentTable(
             String search,

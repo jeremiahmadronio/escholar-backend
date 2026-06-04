@@ -12,9 +12,11 @@ import org.springframework.stereotype.Repository;
 
 import java.util.List;
 
+/** Repository for querying system audit trail records. */
 @Repository
 public interface AuditLogRepository extends JpaRepository<AuditLog, Long> {
 
+    /** Returns a paginated audit log table with optional role and keyword search filters. */
     @Query(
             value = """
                     SELECT new egov.scholarship.escholar.shared.audit.dto.AuditLogSummaryResponse(
@@ -77,6 +79,7 @@ public interface AuditLogRepository extends JpaRepository<AuditLog, Long> {
             Pageable pageable
     );
 
+    /** Returns recent audit log entries where the user is either the actor or the target entity. */
     @Query("""
             SELECT new egov.scholarship.escholar.shared.audit.dto.AuditLogSummaryResponse(
                 a.id,

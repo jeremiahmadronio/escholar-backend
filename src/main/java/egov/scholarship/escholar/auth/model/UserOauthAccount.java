@@ -23,6 +23,7 @@ import org.hibernate.annotations.CreationTimestamp;
 
 import java.time.LocalDateTime;
 
+/** Links a user account to an external OAuth sign-in provider. */
 @Entity
 @Table(
         name = "user_oauth_accounts",
@@ -47,10 +48,12 @@ public class UserOauthAccount {
     @GeneratedValue(strategy = GenerationType.IDENTITY)
     private Long id;
 
+    /** Local user account linked to this OAuth login. */
     @ManyToOne(fetch = FetchType.LAZY, optional = false)
     @JoinColumn(name = "user_id", nullable = false)
     private User user;
 
+    /** External OAuth provider name such as GOOGLE. */
     @Builder.Default
     @Enumerated(EnumType.STRING)
     @Column(nullable = false, length = 20)

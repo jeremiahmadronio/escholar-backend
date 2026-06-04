@@ -24,6 +24,7 @@ import org.springframework.web.bind.annotation.RequestParam;
 import org.springframework.web.bind.annotation.RestController;
 import org.springframework.web.multipart.MultipartFile;
 
+/** Exposes profile, password, and photo endpoints for student settings. */
 @NullMarked
 @RestController
 @RequestMapping("/api/student/settings")
@@ -32,6 +33,7 @@ public class StudentSettingsController {
 
     private final StudentSettingsService studentSettingsService;
 
+    /** Returns the signed-in student's settings profile. */
     @GetMapping("/profile")
     @PreAuthorize("hasRole('STUDENT')")
     public ResponseEntity<ApiResponse<StudentSettingsProfileResponse>> getProfile(
@@ -42,6 +44,7 @@ public class StudentSettingsController {
         );
     }
 
+    /** Updates the signed-in student's settings profile. */
     @PutMapping("/profile")
     @PreAuthorize("hasRole('STUDENT')")
     public ResponseEntity<ApiResponse<StudentSettingsProfileResponse>> updateProfile(
@@ -56,6 +59,7 @@ public class StudentSettingsController {
         );
     }
 
+    /** Changes the signed-in student's password. */
     @PatchMapping("/password")
     @PreAuthorize("hasRole('STUDENT')")
     public ResponseEntity<ApiResponse<Void>> changePassword(
@@ -66,6 +70,7 @@ public class StudentSettingsController {
         return ResponseEntity.ok(ApiResponse.ok("Password updated successfully.", null));
     }
 
+    /** Uploads a new profile photo for the signed-in student. */
     @PostMapping(value = "/photo", consumes = MediaType.MULTIPART_FORM_DATA_VALUE)
     @PreAuthorize("hasRole('STUDENT')")
     public ResponseEntity<ApiResponse<StudentSettingsProfileResponse>> uploadPhoto(
@@ -80,6 +85,7 @@ public class StudentSettingsController {
         );
     }
 
+    /** Serves a student's stored profile photo. */
     @GetMapping("/photo/{userId}")
     public ResponseEntity<Resource> getPhoto(@PathVariable Long userId) {
         StudentSettingsService.PhotoDownload download = studentSettingsService.loadPhoto(userId);

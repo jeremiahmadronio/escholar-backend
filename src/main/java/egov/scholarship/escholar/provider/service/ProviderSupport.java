@@ -33,16 +33,19 @@ public class ProviderSupport {
     private final ProviderProfileRepository providerProfileRepository;
     private final ProviderDocumentRepository providerDocumentRepository;
 
+    /** Finds a non-hard-deleted provider profile by user ID. */
     public ProviderProfile findActiveProvider(Long providerId) {
         return providerProfileRepository.findByUserIdWithUser(providerId, DeleteStage.HARD_DELETE)
                 .orElseThrow(() -> new ResourceNotFoundException("Provider not found"));
     }
 
+    /** Resolves the authenticated user entity from the security context. */
     public User resolveCurrentUser(Authentication authentication) {
         return userRepository.findByEmailIgnoreCaseAndDeleteStageNot(authentication.getName(), DeleteStage.HARD_DELETE)
                 .orElseThrow(() -> new ResourceNotFoundException("Authenticated user not found"));
     }
 
+    /** Verifies that the caller is an admin or the owner of the provider profile. */
     public void enforceProviderAccess(ProviderProfile profile, Authentication authentication) {
         boolean isAdmin = authentication.getAuthorities().stream()
                 .anyMatch(auth -> "ROLE_ADMIN".equals(auth.getAuthority()));
@@ -54,6 +57,7 @@ public class ProviderSupport {
         }
     }
 
+    /** Maps a provider profile along with its active documents into a response DTO. */
     public ProviderResponse toResponseWithDocuments(ProviderProfile profile) {
         List<ProviderDocumentResponse> documents = providerDocumentRepository
                 .findAllActiveByProviderId(profile.getUserId())
@@ -63,6 +67,7 @@ public class ProviderSupport {
         return toResponse(profile, documents);
     }
 
+    /** Maps a provider profile and provided document list into a response DTO. */
     public ProviderResponse toResponse(ProviderProfile profile, List<ProviderDocumentResponse> documents) {
         User user = profile.getUser();
         String publicLogoUrl = (profile.getLogoUrl() != null && !profile.getLogoUrl().isBlank())
@@ -95,6 +100,7 @@ public class ProviderSupport {
         );
     }
 
+    /** Maps a provider document entity into a response DTO. */
     public ProviderDocumentResponse toDocumentResponse(ProviderDocument doc) {
         return new ProviderDocumentResponse(
                 doc.getId(),
@@ -107,6 +113,7 @@ public class ProviderSupport {
         );
     }
 
+    /** Builds a map of key provider fields for before/after audit logging. */
     public Map<String, Object> snapshotProvider(User user, ProviderProfile profile) {
         Map<String, Object> snapshot = new LinkedHashMap<>();
         snapshot.put("email", user.getEmail());
@@ -125,6 +132,7 @@ public class ProviderSupport {
         return snapshot;
     }
 
+    /** Trims a string and returns null if it is blank. */
     public String trimToNull(String value) {
         if (value == null || value.isBlank()) {
             return null;

@@ -7,8 +7,10 @@ import org.springframework.data.repository.query.Param;
 
 import java.util.List;
 
+/** Repository for managing uploaded requirement and TOR documents on applications. */
 public interface ApplicationDocumentRepository extends JpaRepository<ApplicationDocument, Long> {
 
+    /** Loads non-deleted documents for an application, placing TOR files before requirement files. */
     @Query("""
             SELECT d FROM ApplicationDocument d
             LEFT JOIN FETCH d.requirement r

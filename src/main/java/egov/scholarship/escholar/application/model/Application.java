@@ -24,6 +24,7 @@ import org.hibernate.annotations.UpdateTimestamp;
 import java.math.BigDecimal;
 import java.time.LocalDateTime;
 
+/** Tracks a student scholarship application, TOR check results, review decision, and grant coordination. */
 @Entity
 @Table(
         name = "applications",
@@ -49,14 +50,17 @@ public class Application {
     @GeneratedValue(strategy = GenerationType.IDENTITY)
     private Long id;
 
+    /** Scholarship program being applied for. */
     @ManyToOne(fetch = FetchType.LAZY, optional = false)
     @JoinColumn(name = "scholarship_id", nullable = false)
     private Scholarship scholarship;
 
+    /** Student applicant who submitted this application. */
     @ManyToOne(fetch = FetchType.LAZY, optional = false)
     @JoinColumn(name = "student_id", nullable = false)
     private StudentProfile student;
 
+    /** Current application status such as DRAFT, PENDING, APPROVED, REJECTED, or CANCELLED. */
     @Column(nullable = false, length = 20)
     private String status = "DRAFT";
 
@@ -69,6 +73,7 @@ public class Application {
     @Column(name = "extracted_gwa", precision = 4, scale = 2)
     private BigDecimal extractedGwa;
 
+    /** Result of comparing the TOR GWA against the scholarship and student profile. */
     @Column(name = "gwa_check_status", nullable = false, length = 20)
     private String gwaCheckStatus = "PENDING_CHECK";
 
@@ -90,9 +95,11 @@ public class Application {
     @Column(name = "extracted_year_level", length = 50)
     private String extractedYearLevel;
 
+    /** Priority flag set by TOR verification such as FULL_MATCH or NEEDS_REVIEW. */
     @Column(name = "match_priority", nullable = false, length = 20)
     private String matchPriority = "NEEDS_REVIEW";
 
+    /** Provider user who reviewed and decided on this application. */
     @ManyToOne(fetch = FetchType.LAZY)
     @JoinColumn(name = "reviewed_by")
     private User reviewedBy;
@@ -129,6 +136,7 @@ public class Application {
     @UpdateTimestamp
     private LocalDateTime updatedAt;
 
+    /** Timestamp set when the application is soft-deleted. */
     @Column(name = "deleted_at")
     private LocalDateTime deletedAt;
 }

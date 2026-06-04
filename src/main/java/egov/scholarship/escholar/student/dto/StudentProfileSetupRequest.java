@@ -9,6 +9,7 @@ import jakarta.validation.constraints.Size;
 import java.math.BigDecimal;
 import java.time.LocalDate;
 
+/** Request payload for completing a student's onboarding profile. */
 public record StudentProfileSetupRequest(
         @NotNull(message = "Birthday is required")
         LocalDate birthdate,

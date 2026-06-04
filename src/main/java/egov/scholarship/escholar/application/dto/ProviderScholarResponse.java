@@ -3,6 +3,7 @@ package egov.scholarship.escholar.application.dto;
 import java.math.BigDecimal;
 import java.time.LocalDateTime;
 
+/** Approved scholar row with submitted contact and coordination status for providers. */
 public record ProviderScholarResponse(
         Long id,
         String referenceCode,

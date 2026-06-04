@@ -30,6 +30,7 @@ import org.springframework.transaction.annotation.Transactional;
 
 import java.time.LocalDateTime;
 
+/** Handles login, student registration, MFA verification, and session logout. */
 @Service
 @RequiredArgsConstructor
 public class AuthService {
@@ -47,6 +48,7 @@ public class AuthService {
     @Value("${app.auth.mfa.enabled:false}")
     private boolean mfaFeatureEnabled;
 
+    /** Checks if an email is available for a new registration. */
     @Transactional(readOnly = true)
     public boolean isEmailAvailable(String email) {
         if (email == null || email.isBlank()) {
@@ -56,6 +58,7 @@ public class AuthService {
         return !userRepository.existsByEmailIgnoreCaseAndDeleteStageNot(normalizedEmail, DeleteStage.HARD_DELETE);
     }
 
+    /** Registers a new student account, saves initial profile info, and issues session tokens. */
     @Transactional
     public AuthResponse registerStudent(RegisterStudentRequest request, HttpServletRequest httpRequest) {
         String normalizedEmail = request.email().trim().toLowerCase();
@@ -93,6 +96,7 @@ public class AuthService {
         return tokenAndValidationService.issueTokens(savedUser, httpRequest, false);
     }
 
+    /** Authenticates a user with email and password, triggering MFA when required. */
     @Transactional
     public AuthResponse login(LoginRequest request, HttpServletRequest httpRequest) {
         String normalizedEmail = request.email().trim().toLowerCase();
@@ -125,6 +129,7 @@ public class AuthService {
         return tokenAndValidationService.issueTokens(user, httpRequest, profileCompleted);
     }
 
+    /** Verifies an MFA code for an admin or provider and completes login. */
     @Transactional
     public AuthResponse verifyMfa(MfaVerifyRequest request, HttpServletRequest httpRequest) {
         String normalizedEmail = request.email().trim().toLowerCase();
@@ -146,11 +151,13 @@ public class AuthService {
         return tokenAndValidationService.issueTokens(user, httpRequest, true);
     }
 
+    /** Authenticates or registers a student using a Google ID token. */
     @Transactional
     public AuthResponse authenticateWithGoogle(GoogleAuthRequest request, HttpServletRequest httpRequest) {
         return googleOAuthService.authenticateWithGoogle(request, httpRequest);
     }
 
+    /** Re-sends a fresh MFA verification code to an admin or provider account. */
     @Transactional
     public void resendMfaCode(ForgotPasswordRequest request) {
         String normalizedEmail = request.email().trim().toLowerCase();
@@ -166,20 +173,24 @@ public class AuthService {
         mfaProviderFactory.getDefaultProvider().sendMfaCode(normalizedEmail);
     }
 
+    /** Sends a password reset verification code to the user's email. */
     @Transactional
     public void requestPasswordReset(ForgotPasswordRequest request) {
         passwordResetService.requestPasswordReset(request);
     }
 
+    /** Validates a password reset code without consuming it. */
     public void verifyPasswordResetCode(MfaVerifyRequest request) {
         passwordResetService.verifyPasswordResetCode(request);
     }
 
+    /** Consumes the reset code and updates the user's password. */
     @Transactional
     public void resetPassword(ResetPasswordRequest request) {
         passwordResetService.resetPassword(request);
     }
 
+    /** Revokes the provided refresh token to end the session. */
     @Transactional
     public void logout(String rawRefreshToken) {
         if (rawRefreshToken == null || rawRefreshToken.isBlank()) {
@@ -192,6 +203,7 @@ public class AuthService {
         });
     }
 
+    /** Returns the authenticated user's basic account info and profile completion flag. */
     @Transactional
     public AuthResponse getCurrentUser(String email) {
         User user = userRepository.findByEmailIgnoreCaseAndDeleteStageNot(email, DeleteStage.HARD_DELETE)
@@ -204,6 +216,7 @@ public class AuthService {
         return AuthResponse.authenticated(null, null, user.getId(), user.getEmail(), user.getRole(), profileCompleted);
     }
 
+    /** Returns whether the student has filled in all required profile fields. */
     public boolean isStudentProfileCompleted(Long userId) {
         return tokenAndValidationService.isStudentProfileCompleted(userId);
     }

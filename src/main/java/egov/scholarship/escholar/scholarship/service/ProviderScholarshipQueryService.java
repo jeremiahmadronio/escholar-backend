@@ -47,6 +47,7 @@ public class ProviderScholarshipQueryService {
     private final ApplicationRepository applicationRepository;
     private final ScholarshipChildrenSyncService childrenSyncService;
 
+    /** Computes program status counts, slot totals, and applicant metrics for the provider. */
     @Transactional(readOnly = true)
     public ProviderScholarshipKpiResponse getKpis(Authentication authentication) {
         ProviderProfile provider = resolveProvider(authentication);
@@ -102,12 +103,14 @@ public class ProviderScholarshipQueryService {
         );
     }
 
+    /** Lists non-archived scholarship programs owned by the signed-in provider. */
     @Transactional(readOnly = true)
     public List<ProviderScholarshipSummaryResponse> listScholarships(Authentication authentication) {
         ProviderProfile provider = resolveProvider(authentication);
         return listScholarshipsByProviderId(provider.getUserId());
     }
 
+    /** Lists non-archived scholarship programs for a given provider user ID. */
     @Transactional(readOnly = true)
     public List<ProviderScholarshipSummaryResponse> listScholarshipsByProviderId(Long providerId) {
         List<Scholarship> scholarships = scholarshipRepository
@@ -150,12 +153,14 @@ public class ProviderScholarshipQueryService {
                 .toList();
     }
 
+    /** Returns full details of a scholarship program owned by the signed-in provider. */
     @Transactional(readOnly = true)
     public ScholarshipResponse getScholarship(Long id, Authentication authentication) {
         ProviderProfile provider = resolveProvider(authentication);
         return getScholarshipByProviderId(id, provider.getUserId());
     }
 
+    /** Returns full details of a scholarship program for the given provider user ID. */
     @Transactional(readOnly = true)
     public ScholarshipResponse getScholarshipByProviderId(Long id, Long providerId) {
         Scholarship s = scholarshipRepository
@@ -182,6 +187,7 @@ public class ProviderScholarshipQueryService {
         return childrenSyncService.toResponse(s, courses, sectors, reqs, prompts);
     }
 
+    /** Loads total applicant and approved scholar counts grouped by scholarship ID. */
     public Map<Long, long[]> loadApplicationMetrics(Long providerId) {
         Map<Long, long[]> map = new HashMap<>();
         for (Object[] row : applicationRepository.countApplicationMetricsByProvider(providerId)) {

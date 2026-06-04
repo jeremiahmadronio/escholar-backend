@@ -8,6 +8,7 @@ import org.springframework.mail.javamail.JavaMailSender;
 import org.springframework.scheduling.annotation.Async;
 import org.springframework.stereotype.Service;
 
+/** Sends plain-text notification and verification emails asynchronously. */
 @Slf4j
 @Service
 @RequiredArgsConstructor
@@ -18,6 +19,7 @@ public class AsyncMailService {
     @Value("${spring.mail.username:}")
     private String fromEmail;
 
+    /** Sends a plain-text email asynchronously when mail credentials are configured. */
     @Async
     public void sendTextEmail(String to, String subject, String body) {
         if (fromEmail == null || fromEmail.isBlank() || fromEmail.equalsIgnoreCase("your-gmail@gmail.com")) {

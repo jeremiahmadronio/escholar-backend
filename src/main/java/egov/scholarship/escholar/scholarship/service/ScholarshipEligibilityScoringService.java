@@ -47,6 +47,7 @@ public class ScholarshipEligibilityScoringService {
     private final ScholarshipPrioritySectorRepository prioritySectorRepository;
     private final ApplicationRepository applicationRepository;
 
+    /** Returns reasons why a student is not eligible to apply for the given scholarship. */
     public List<String> getIneligibilityReasonsForApplication(Scholarship s, StudentProfile student) {
         List<String> targetCourses = targetCourseRepository.findByScholarshipId(s.getId())
                 .stream()
@@ -71,6 +72,7 @@ public class ScholarshipEligibilityScoringService {
         ).ineligibleReasons();
     }
 
+    /** Builds scored scholarship summaries for a list of scholarships and a student profile. */
     public List<StudentScholarshipSummaryResponse> buildSummaries(
             List<Scholarship> scholarships,
             StudentProfile student,
@@ -124,6 +126,7 @@ public class ScholarshipEligibilityScoringService {
         return results;
     }
 
+    /** Checks eligibility rules and calculates the SAW match score for one scholarship. */
     public StudentScholarshipSummaryResponse evaluateAndScore(
             Scholarship s,
             StudentProfile student,

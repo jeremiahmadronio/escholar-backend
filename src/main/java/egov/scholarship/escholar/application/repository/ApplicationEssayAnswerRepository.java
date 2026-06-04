@@ -8,9 +8,11 @@ import org.springframework.stereotype.Repository;
 
 import java.util.List;
 
+/** Repository for storing and loading student essay responses. */
 @Repository
 public interface ApplicationEssayAnswerRepository extends JpaRepository<ApplicationEssayAnswer, Long> {
 
+    /** Loads essay responses for an application ordered by prompt sort order. */
     @Query("""
             SELECT e FROM ApplicationEssayAnswer e
             JOIN FETCH e.prompt p

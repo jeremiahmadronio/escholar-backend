@@ -3,6 +3,7 @@ package egov.scholarship.escholar.application.dto;
 import java.math.BigDecimal;
 import java.time.LocalDateTime;
 
+/** Table row summary of a submitted application in the provider pipeline. */
 public record ProviderApplicationSummaryResponse(
         Long id,
         String referenceCode,

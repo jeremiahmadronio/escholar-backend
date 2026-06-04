@@ -35,6 +35,7 @@ import java.util.List;
 import java.util.Locale;
 import java.util.Objects;
 
+/** Handles provider-side application review, coordination notices, and scholar messaging. */
 @Service
 @RequiredArgsConstructor
 public class ProviderApplicationService {
@@ -46,6 +47,7 @@ public class ProviderApplicationService {
     private final UserRepository userRepository;
     private final FileStorageService fileStorageService;
 
+    /** Computes applicant pipeline counts and full-match totals for the provider. */
     @Transactional(readOnly = true)
     public ProviderApplicationStatsResponse getPipelineStats(String providerEmail) {
         User providerUser = findProviderUser(providerEmail);
@@ -68,6 +70,7 @@ public class ProviderApplicationService {
         return new ProviderApplicationStatsResponse(totalApplicants, underReview, approved, rejected);
     }
 
+    /** Lists submitted applications for the provider, prioritizing full-match entries. */
     @Transactional(readOnly = true)
     public List<ProviderApplicationSummaryResponse> listPipelineApplications(String providerEmail) {
         User providerUser = findProviderUser(providerEmail);
@@ -77,6 +80,7 @@ public class ProviderApplicationService {
                 .toList();
     }
 
+    /** Returns full application, TOR verification, document, and essay details for review. */
     @Transactional(readOnly = true)
     public ProviderApplicationDetailResponse getApplicationDetails(Long applicationId, String providerEmail) {
         User providerUser = findProviderUser(providerEmail);
@@ -151,6 +155,7 @@ public class ProviderApplicationService {
         );
     }
 
+    /** Loads a submitted application document owned by the provider's scholarship. */
     @Transactional(readOnly = true)
     public StudentApplicationService.DocumentDownload loadApplicationDocument(
             Long applicationId,
@@ -178,6 +183,7 @@ public class ProviderApplicationService {
         return new StudentApplicationService.DocumentDownload(resource, mediaType, doc.getOriginalFilename());
     }
 
+    /** Approves or rejects an application while enforcing available scholarship slots. */
     @Transactional
     public ProviderApplicationSummaryResponse decideApplication(
             Long applicationId,
@@ -224,6 +230,7 @@ public class ProviderApplicationService {
         return toSummaryResponse(saved);
     }
 
+    /** Lists approved scholars and their grant coordination status for the provider. */
     @Transactional(readOnly = true)
     public List<ProviderScholarResponse> listActiveScholars(String providerEmail) {
         User providerUser = findProviderUser(providerEmail);
@@ -234,6 +241,7 @@ public class ProviderApplicationService {
                 .toList();
     }
 
+    /** Sends or updates a grant coordination notice for an approved scholar. */
     @Transactional
     public ProviderScholarResponse sendScholarNotice(
             Long applicationId,
@@ -281,6 +289,7 @@ public class ProviderApplicationService {
         );
     }
 
+    /** Lists grant coordination messages exchanged with an approved scholar. */
     @Transactional(readOnly = true)
     public List<ApplicationMessageResponse> listMessages(Long applicationId, String providerEmail) {
         User providerUser = findProviderUser(providerEmail);
@@ -297,6 +306,7 @@ public class ProviderApplicationService {
                 .toList();
     }
 
+    /** Sends a grant coordination message from the provider to an approved scholar. */
     @Transactional
     public ApplicationMessageResponse sendMessage(
             Long applicationId,

@@ -22,6 +22,7 @@ public class MfaProviderFactory {
         this.providers = Map.copyOf(map);
     }
 
+    /** Returns the MFA provider registered for the requested channel. */
     public MfaProvider getProvider(MfaChannel channel) {
         MfaProvider provider = providers.get(channel);
         if (provider == null) {
@@ -30,6 +31,7 @@ public class MfaProviderFactory {
         return provider;
     }
 
+    /** Returns the default email MFA provider. */
     public MfaProvider getDefaultProvider() {
         return getProvider(MfaChannel.EMAIL);
     }

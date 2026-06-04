@@ -3,6 +3,7 @@ package egov.scholarship.escholar.application.dto;
 import java.math.BigDecimal;
 import java.time.LocalDateTime;
 
+/** Table row summary of a student's scholarship application. */
 public record StudentApplicationSummaryResponse(
         Long id,
         String referenceCode,

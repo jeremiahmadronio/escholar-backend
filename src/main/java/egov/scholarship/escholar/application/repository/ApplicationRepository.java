@@ -14,9 +14,11 @@ import java.util.List;
 import java.util.Optional;
 import java.util.Set;
 
+/** Repository for scholarship application queries, metrics, and status updates. */
 @Repository
 public interface ApplicationRepository extends JpaRepository<Application, Long> {
 
+    /** Returns submission timestamps of active non-draft applications for admin reports. */
     @Query("""
             SELECT a.submittedAt
             FROM Application a
@@ -45,6 +47,7 @@ public interface ApplicationRepository extends JpaRepository<Application, Long> 
             @Param("archiveStatus") Status archiveStatus
     );
 
+    /** Returns decision statuses and timestamps of reviewed applications for admin reports. */
     @Query("""
             SELECT a.status, a.reviewedAt
             FROM Application a
@@ -73,6 +76,7 @@ public interface ApplicationRepository extends JpaRepository<Application, Long> 
             @Param("archiveStatus") Status archiveStatus
     );
 
+    /** Counts total and approved non-cancelled applications per scholarship for a provider. */
     @Query("""
             SELECT a.scholarship.id,
                    COUNT(a),
@@ -86,6 +90,7 @@ public interface ApplicationRepository extends JpaRepository<Application, Long> 
             """)
     List<Object[]> countApplicationMetricsByProvider(@Param("providerId") Long providerId);
 
+    /** Counts approved applications per scholarship to compute remaining slots. */
     @Query("""
             SELECT a.scholarship.id,
                    SUM(CASE WHEN a.status = 'APPROVED' THEN 1L ELSE 0L END)
@@ -102,9 +107,11 @@ public interface ApplicationRepository extends JpaRepository<Application, Long> 
             String status
     );
 
+    /** Returns scholarship IDs where the student has an active, non-cancelled application. */
     @Query("SELECT a.scholarship.id FROM Application a WHERE a.student.userId = :studentId AND a.deletedAt IS NULL AND a.status <> 'CANCELLED'")
     Set<Long> findAppliedScholarshipIdsByStudentId(@Param("studentId") Long studentId);
 
+    /** Loads a student's active applications along with scholarship and provider details. */
     @Query("""
             SELECT a FROM Application a
             JOIN FETCH a.scholarship s
@@ -116,6 +123,7 @@ public interface ApplicationRepository extends JpaRepository<Application, Long> 
             """)
     List<Application> findByStudentIdWithScholarship(@Param("studentId") Long studentId);
 
+    /** Loads submitted applications for a provider, sorting FULL_MATCH entries first. */
     @Query("""
             SELECT a FROM Application a
             JOIN FETCH a.scholarship s
@@ -131,6 +139,7 @@ public interface ApplicationRepository extends JpaRepository<Application, Long> 
             """)
     List<Application> findByProviderIdWithDetails(@Param("providerId") Long providerId);
 
+    /** Loads a single application with full details only if it belongs to the given provider. */
     @Query("""
             SELECT a FROM Application a
             JOIN FETCH a.scholarship s
@@ -147,6 +156,7 @@ public interface ApplicationRepository extends JpaRepository<Application, Long> 
             @Param("providerId") Long providerId
     );
 
+    /** Closes all pending applications for a provider's scholarships when the provider is archived or removed. */
     @Modifying
     @Query("""
             UPDATE Application a

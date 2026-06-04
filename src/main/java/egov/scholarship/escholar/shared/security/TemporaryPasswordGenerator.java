@@ -22,6 +22,7 @@ public class TemporaryPasswordGenerator {
     private static final String ALL_CHARS = UPPER + LOWER + DIGITS + SPECIAL;
     private static final int DEFAULT_LENGTH = 12;
 
+    /** Generates a random 12-character temporary password with mixed character types. */
     public String generate() {
         List<Character> chars = new ArrayList<>(DEFAULT_LENGTH);
         chars.add(UPPER.charAt(SECURE_RANDOM.nextInt(UPPER.length())));

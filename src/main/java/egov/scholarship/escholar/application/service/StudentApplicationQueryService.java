@@ -36,6 +36,7 @@ public class StudentApplicationQueryService {
     private final ApplicationEssayAnswerRepository essayAnswerRepository;
     private final FileStorageService fileStorageService;
 
+    /** Returns full application details, TOR check results, documents, and essays for the student. */
     @Transactional(readOnly = true)
     public StudentApplicationDetailResponse getMyApplicationDetails(Long applicationId, String studentEmail) {
         User studentUser = resolveStudentUser(studentEmail);
@@ -114,6 +115,7 @@ public class StudentApplicationQueryService {
         );
     }
 
+    /** Loads an uploaded document belonging to the student's application. */
     @Transactional(readOnly = true)
     public StudentApplicationService.DocumentDownload loadMyApplicationDocument(
             Long applicationId,
@@ -141,6 +143,7 @@ public class StudentApplicationQueryService {
         return new StudentApplicationService.DocumentDownload(resource, mediaType, doc.getOriginalFilename());
     }
 
+    /** Computes application status counts for the student's My Applications page. */
     @Transactional(readOnly = true)
     public StudentApplicationStatsResponse getMyApplicationStats(String studentEmail) {
         User studentUser = resolveStudentUser(studentEmail);
@@ -168,12 +171,14 @@ public class StudentApplicationQueryService {
         return new StudentApplicationStatsResponse(totalSubmitted, underReview, approved, rejected);
     }
 
+    /** Lists all non-draft applications submitted by the signed-in student. */
     @Transactional(readOnly = true)
     public List<StudentApplicationSummaryResponse> listMyApplications(String studentEmail) {
         User studentUser = resolveStudentUser(studentEmail);
         return listApplicationsByStudentId(studentUser.getId());
     }
 
+    /** Lists all non-draft applications for a given student user ID. */
     @Transactional(readOnly = true)
     public List<StudentApplicationSummaryResponse> listApplicationsByStudentId(Long studentId) {
         return applicationRepository.findByStudentIdWithScholarship(studentId)

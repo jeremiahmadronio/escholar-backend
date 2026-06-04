@@ -33,6 +33,7 @@ public class AdminSystemHealthService {
     @Value("${spring.mail.username:}")
     private String mailUsername;
 
+    /** Checks database, storage, memory, and mail readiness for the system health endpoint. */
     public AdminSystemHealthResponse checkHealth() {
         ComponentCheck database = checkDatabase();
         StorageCheck storage = checkStorage();

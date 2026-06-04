@@ -22,6 +22,7 @@ import org.springframework.web.bind.annotation.RestController;
 
 import java.nio.charset.StandardCharsets;
 
+/** Exposes audit log table and CSV export endpoints for admins. */
 @NullMarked
 @RestController
 @RequestMapping("/api/admin/audit-logs")
@@ -30,6 +31,7 @@ public class AdminAuditLogController {
 
     private final AuditLogService auditLogService;
 
+    /** Returns a paginated list of audit log entries filtered by search and role. */
     @GetMapping("/table")
     @PreAuthorize("hasRole('ADMIN')")
     public ResponseEntity<ApiResponse<PageResponse<AuditLogSummaryResponse>>> listAuditLogTable(
@@ -42,6 +44,7 @@ public class AdminAuditLogController {
         );
     }
 
+    /** Exports filtered audit log entries as a downloadable CSV file. */
     @GetMapping("/export")
     @PreAuthorize("hasRole('ADMIN')")
     public ResponseEntity<byte[]> exportAuditLogs(

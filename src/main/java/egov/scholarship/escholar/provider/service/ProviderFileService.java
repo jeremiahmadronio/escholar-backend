@@ -34,6 +34,7 @@ public class ProviderFileService {
     private final FileStorageService fileStorageService;
     private final ProviderSupport providerSupport;
 
+    /** Stores a verification document for a provider and logs the upload. */
     @Transactional
     public ProviderDocumentResponse uploadDocument(
             Long providerId,
@@ -62,6 +63,7 @@ public class ProviderFileService {
         return providerSupport.toDocumentResponse(saved);
     }
 
+    /** Loads a provider verification document after checking access permissions. */
     @Transactional(readOnly = true)
     public DocumentDownload loadDocument(Long providerId, Long docId, Authentication authentication) {
         ProviderProfile profile = providerSupport.findActiveProvider(providerId);
@@ -74,6 +76,7 @@ public class ProviderFileService {
         return new DocumentDownload(resource, document.getOriginalFilename(), document.getMimeType());
     }
 
+    /** Soft-deletes a provider verification document and logs who removed it. */
     @Transactional
     public void deleteDocument(Long providerId, Long docId, Authentication authentication) {
         ProviderProfile profile = providerSupport.findActiveProvider(providerId);
@@ -88,6 +91,7 @@ public class ProviderFileService {
         providerDocumentRepository.save(document);
     }
 
+    /** Uploads and replaces the provider organization's logo image. */
     @Transactional
     public ProviderResponse uploadLogo(Long providerId, MultipartFile file, Authentication authentication) {
         ProviderProfile profile = providerSupport.findActiveProvider(providerId);
@@ -105,6 +109,7 @@ public class ProviderFileService {
         return providerSupport.toResponseWithDocuments(saved);
     }
 
+    /** Loads the provider organization's stored logo as a downloadable resource. */
     @Transactional(readOnly = true)
     public LogoDownload loadLogo(Long providerId) {
         ProviderProfile profile = providerSupport.findActiveProvider(providerId);

@@ -3,6 +3,7 @@ package egov.scholarship.escholar.application.dto;
 import jakarta.validation.constraints.NotBlank;
 import jakarta.validation.constraints.Size;
 
+/** Request payload for a scholar's grant claiming contact information. */
 public record StudentContactInfoRequest(
         @NotBlank(message = "Active contact number is required.")
         @Size(max = 50, message = "Contact number must not exceed 50 characters.")

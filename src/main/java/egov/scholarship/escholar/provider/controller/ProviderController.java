@@ -52,6 +52,7 @@ import org.springframework.web.multipart.MultipartFile;
 import java.time.LocalDate;
 import java.util.List;
 
+/** Exposes provider account, document, logo, scholarship, and activity endpoints for admins and providers. */
 @NullMarked
 @RestController
 @RequestMapping("/api/providers")
@@ -64,6 +65,7 @@ public class ProviderController {
     private final ProviderScholarshipService providerScholarshipService;
     private final AuditLogService auditLogService;
 
+    /** Creates a new provider account and emails temporary credentials. */
     @PostMapping
     @PreAuthorize("hasRole('ADMIN')")
     public ResponseEntity<ApiResponse<ProviderResponse>> createProvider(
@@ -76,6 +78,7 @@ public class ProviderController {
                 .body(ApiResponse.ok("Provider account created successfully.", response));
     }
 
+    /** Returns a paginated list of active provider accounts. */
     @GetMapping
     @PreAuthorize("hasRole('ADMIN')")
     public ResponseEntity<ApiResponse<PageResponse<ProviderResponse>>> listProviders(
@@ -84,6 +87,7 @@ public class ProviderController {
         return ResponseEntity.ok(ApiResponse.ok(PageResponse.from(providerService.listProviders(pageable))));
     }
 
+    /** Returns a paginated summary table of provider accounts. */
     @GetMapping("/table")
     @PreAuthorize("hasRole('ADMIN')")
     public ResponseEntity<ApiResponse<PageResponse<ProviderSummaryResponse>>> listProviderTable(
@@ -94,6 +98,7 @@ public class ProviderController {
         return ResponseEntity.ok(ApiResponse.ok(PageResponse.from(providerService.listProviderTable(search, status, pageable))));
     }
 
+    /** Returns detailed profile and document info for a provider. */
     @GetMapping("/{providerId}")
     @PreAuthorize("hasAnyRole('ADMIN', 'PROVIDER')")
     public ResponseEntity<ApiResponse<ProviderResponse>> getProvider(
@@ -103,6 +108,7 @@ public class ProviderController {
         return ResponseEntity.ok(ApiResponse.ok(providerService.getProvider(providerId, authentication)));
     }
 
+    /** Updates a provider organization's profile details. */
     @PutMapping("/{providerId}")
     @PreAuthorize("hasAnyRole('ADMIN', 'PROVIDER')")
     public ResponseEntity<ApiResponse<ProviderResponse>> updateProvider(
@@ -115,6 +121,7 @@ public class ProviderController {
         return ResponseEntity.ok(ApiResponse.ok("Provider account updated successfully.", response));
     }
 
+    /** Locks or unlocks a provider account. */
     @PatchMapping("/{providerId}/lock")
     @PreAuthorize("hasRole('ADMIN')")
     public ResponseEntity<ApiResponse<ProviderResponse>> lockProvider(
@@ -127,6 +134,7 @@ public class ProviderController {
         return ResponseEntity.ok(ApiResponse.ok("Provider account locked.", response));
     }
 
+    /** Archives a provider account. */
     @PatchMapping("/{providerId}/archive")
     @PreAuthorize("hasRole('ADMIN')")
     public ResponseEntity<ApiResponse<ProviderResponse>> archiveProvider(
@@ -139,6 +147,7 @@ public class ProviderController {
         return ResponseEntity.ok(ApiResponse.ok("Provider account archived.", response));
     }
 
+    /** Soft-deletes a provider account. */
     @DeleteMapping("/{providerId}/temporary")
     @PreAuthorize("hasRole('ADMIN')")
     public ResponseEntity<ApiResponse<ProviderResponse>> temporaryDeleteProvider(
@@ -151,6 +160,7 @@ public class ProviderController {
         return ResponseEntity.ok(ApiResponse.ok("Provider account temporarily deleted.", response));
     }
 
+    /** Permanently deletes a provider account. */
     @DeleteMapping("/{providerId}/permanent")
     @PreAuthorize("hasRole('ADMIN')")
     public ResponseEntity<ApiResponse<ProviderResponse>> permanentDeleteProvider(
@@ -163,6 +173,7 @@ public class ProviderController {
         return ResponseEntity.ok(ApiResponse.ok("Provider account permanently deleted.", response));
     }
 
+    /** Restores an archived or soft-deleted provider account. */
     @PatchMapping("/{providerId}/restore")
     @PreAuthorize("hasRole('ADMIN')")
     public ResponseEntity<ApiResponse<ProviderResponse>> restoreProvider(
@@ -175,6 +186,7 @@ public class ProviderController {
         return ResponseEntity.ok(ApiResponse.ok("Provider account restored.", response));
     }
 
+    /** Uploads a verification document for a provider. */
     @PostMapping(value = "/{providerId}/documents", consumes = MediaType.MULTIPART_FORM_DATA_VALUE)
     @PreAuthorize("hasAnyRole('ADMIN', 'PROVIDER')")
     public ResponseEntity<ApiResponse<ProviderDocumentResponse>> uploadDocument(
@@ -192,6 +204,7 @@ public class ProviderController {
                 .body(ApiResponse.ok("Document uploaded successfully.", response));
     }
 
+    /** Downloads a provider's verification document. */
     @GetMapping("/{providerId}/documents/{docId}/download")
     @PreAuthorize("hasAnyRole('ADMIN', 'PROVIDER')")
     public ResponseEntity<Resource> downloadDocument(
@@ -210,6 +223,7 @@ public class ProviderController {
                 .body(download.resource());
     }
 
+    /** Soft-deletes a provider's verification document. */
     @DeleteMapping("/{providerId}/documents/{docId}")
     @PreAuthorize("hasAnyRole('ADMIN', 'PROVIDER')")
     public ResponseEntity<ApiResponse<Void>> deleteDocument(
@@ -221,6 +235,7 @@ public class ProviderController {
         return ResponseEntity.ok(ApiResponse.okMessage("Document deleted successfully."));
     }
 
+    /** Uploads and replaces a provider's organization logo. */
     @PostMapping(value = "/{providerId}/logo", consumes = MediaType.MULTIPART_FORM_DATA_VALUE)
     @PreAuthorize("hasAnyRole('ADMIN', 'PROVIDER')")
     public ResponseEntity<ApiResponse<ProviderResponse>> uploadLogo(
@@ -232,6 +247,7 @@ public class ProviderController {
         return ResponseEntity.ok(ApiResponse.ok("Provider logo updated successfully.", response));
     }
 
+    /** Serves a provider's stored organization logo. */
     @GetMapping("/{providerId}/logo")
     public ResponseEntity<Resource> getLogo(@PathVariable Long providerId) {
         LogoDownload logo = providerFileService.loadLogo(providerId);
@@ -240,6 +256,7 @@ public class ProviderController {
                 .body(logo.resource());
     }
 
+    /** Lists scholarship programs created by a provider for admin review. */
     @GetMapping("/{providerId}/scholarships")
     @PreAuthorize("hasRole('ADMIN')")
     public ResponseEntity<ApiResponse<List<ProviderScholarshipSummaryResponse>>> listProviderScholarships(
@@ -250,6 +267,7 @@ public class ProviderController {
         );
     }
 
+    /** Returns full details of a provider's scholarship program for admin review. */
     @GetMapping("/{providerId}/scholarships/{scholarshipId}")
     @PreAuthorize("hasRole('ADMIN')")
     public ResponseEntity<ApiResponse<ScholarshipResponse>> getProviderScholarshipDetails(
@@ -263,6 +281,7 @@ public class ProviderController {
         );
     }
 
+    /** Lists recent audit log activity for a provider account. */
     @GetMapping("/{providerId}/activity")
     @PreAuthorize("hasRole('ADMIN')")
     public ResponseEntity<ApiResponse<List<AuditLogSummaryResponse>>> listProviderActivity(

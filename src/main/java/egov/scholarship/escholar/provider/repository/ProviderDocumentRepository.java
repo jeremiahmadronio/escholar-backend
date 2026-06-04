@@ -9,9 +9,11 @@ import org.springframework.stereotype.Repository;
 import java.util.List;
 import java.util.Optional;
 
+/** Repository for managing active verification documents uploaded for providers. */
 @Repository
 public interface ProviderDocumentRepository extends JpaRepository<ProviderDocument, Long> {
 
+    /** Returns non-deleted documents for a provider, ordered newest first. */
     @Query("""
             SELECT d FROM ProviderDocument d
             WHERE d.provider.userId = :providerId
@@ -20,6 +22,7 @@ public interface ProviderDocumentRepository extends JpaRepository<ProviderDocume
             """)
     List<ProviderDocument> findAllActiveByProviderId(@Param("providerId") Long providerId);
 
+    /** Batch-loads non-deleted documents for multiple providers. */
     @Query("""
             SELECT d FROM ProviderDocument d
             JOIN FETCH d.provider p
@@ -29,6 +32,7 @@ public interface ProviderDocumentRepository extends JpaRepository<ProviderDocume
             """)
     List<ProviderDocument> findAllActiveByProviderIds(@Param("providerIds") List<Long> providerIds);
 
+    /** Finds a single non-deleted document owned by the given provider. */
     @Query("""
             SELECT d FROM ProviderDocument d
             WHERE d.id = :docId

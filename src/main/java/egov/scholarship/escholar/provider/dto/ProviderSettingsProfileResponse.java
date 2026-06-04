@@ -1,5 +1,6 @@
 package egov.scholarship.escholar.provider.dto;
 
+/** Provider account and organization settings returned to the signed-in provider. */
 public record ProviderSettingsProfileResponse(
         Long userId,
         String email,

@@ -25,11 +25,13 @@ public class PdfTorTextExtractor implements TorTextExtractor {
 
     private final TesseractEngineProvider tesseractEngineProvider;
 
+    /** Returns true when the detected MIME type is PDF. */
     @Override
     public boolean supports(String mimeType) {
         return "application/pdf".equals(mimeType);
     }
 
+    /** Extracts text from PDF pages with PDFBox, falling back to OCR for scanned PDFs. */
     @Override
     public String extractText(byte[] pdfBytes) throws IOException, TesseractException {
         try (PDDocument document = Loader.loadPDF(pdfBytes)) {

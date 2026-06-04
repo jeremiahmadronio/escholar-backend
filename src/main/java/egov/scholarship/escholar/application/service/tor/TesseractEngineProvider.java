@@ -43,6 +43,7 @@ public class TesseractEngineProvider {
         }
     }
 
+    /** Creates a new Tesseract instance configured with English traineddata. */
     public Tesseract createTesseract() {
         Tesseract tesseract = new Tesseract();
         tesseract.setDatapath(tessdataPath.toAbsolutePath().toString());

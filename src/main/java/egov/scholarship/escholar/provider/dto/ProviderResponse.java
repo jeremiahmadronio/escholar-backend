@@ -7,6 +7,7 @@ import java.time.LocalDate;
 import java.time.LocalDateTime;
 import java.util.List;
 
+/** Full provider account, organization, and verification document details. */
 public record ProviderResponse(
         Long userId,
         String email,

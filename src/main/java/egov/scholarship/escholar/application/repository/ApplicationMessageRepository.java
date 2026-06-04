@@ -8,9 +8,11 @@ import org.springframework.stereotype.Repository;
 
 import java.util.List;
 
+/** Repository for storing and reading grant coordination messages on approved applications. */
 @Repository
 public interface ApplicationMessageRepository extends JpaRepository<ApplicationMessage, Long> {
 
+    /** Loads all messages for an application in chronological order with sender details. */
     @Query("""
             SELECT m FROM ApplicationMessage m
             JOIN FETCH m.sender s

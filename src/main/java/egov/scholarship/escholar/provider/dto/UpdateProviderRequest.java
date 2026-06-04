@@ -7,6 +7,7 @@ import jakarta.validation.constraints.NotNull;
 import jakarta.validation.constraints.Pattern;
 import jakarta.validation.constraints.Size;
 
+/** Request payload for updating a provider organization's details. */
 public record UpdateProviderRequest(
         @Email(message = "Invalid email format")
         @Size(max = 255, message = "Email must not exceed 255 characters")

@@ -55,31 +55,37 @@ public class ProviderScholarshipService {
     private final ProviderScholarshipQueryService queryService;
     private final ScholarshipChildrenSyncService childrenSyncService;
 
+    /** Returns scholarship KPIs for the signed-in provider. */
     @Transactional(readOnly = true)
     public ProviderScholarshipKpiResponse getKpis(Authentication authentication) {
         return queryService.getKpis(authentication);
     }
 
+    /** Lists non-archived scholarships for the signed-in provider. */
     @Transactional(readOnly = true)
     public List<ProviderScholarshipSummaryResponse> listScholarships(Authentication authentication) {
         return queryService.listScholarships(authentication);
     }
 
+    /** Lists non-archived scholarships for the given provider ID. */
     @Transactional(readOnly = true)
     public List<ProviderScholarshipSummaryResponse> listScholarshipsByProviderId(Long providerId) {
         return queryService.listScholarshipsByProviderId(providerId);
     }
 
+    /** Returns full scholarship details for the signed-in provider. */
     @Transactional(readOnly = true)
     public ScholarshipResponse getScholarship(Long id, Authentication authentication) {
         return queryService.getScholarship(id, authentication);
     }
 
+    /** Returns full scholarship details for the given provider ID. */
     @Transactional(readOnly = true)
     public ScholarshipResponse getScholarshipByProviderId(Long id, Long providerId) {
         return queryService.getScholarshipByProviderId(id, providerId);
     }
 
+    /** Creates a new scholarship program as a draft or published listing. */
     @Transactional
     public ScholarshipResponse createScholarship(
             CreateScholarshipRequest request,
@@ -121,6 +127,7 @@ public class ProviderScholarshipService {
         return childrenSyncService.toResponse(saved, savedCourses, savedSectors, savedReqs, savedPrompts);
     }
 
+    /** Updates an existing scholarship program and syncs its child lists. */
     @Transactional
     public ScholarshipResponse updateScholarship(
             Long id,
@@ -161,6 +168,7 @@ public class ProviderScholarshipService {
         return childrenSyncService.toResponse(saved, savedCourses, savedSectors, savedReqs, savedPrompts);
     }
 
+    /** Updates a scholarship's status to PUBLISHED, CLOSED, or ARCHIVED. */
     @Transactional
     public ProviderScholarshipSummaryResponse updateStatus(
             Long id,
@@ -229,6 +237,7 @@ public class ProviderScholarshipService {
         );
     }
 
+    /** Creates a draft copy of an existing scholarship along with its child items. */
     @Transactional
     public ProviderScholarshipSummaryResponse duplicateScholarship(
             Long id,
@@ -317,6 +326,7 @@ public class ProviderScholarshipService {
         );
     }
 
+    /** Soft-deletes a scholarship program owned by the signed-in provider. */
     @Transactional
     public void deleteScholarship(
             Long id,

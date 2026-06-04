@@ -12,6 +12,7 @@ import lombok.RequiredArgsConstructor;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
+/** Provides student profile summary details for the student portal. */
 @Service
 @RequiredArgsConstructor
 public class StudentProfileService {
@@ -19,6 +20,7 @@ public class StudentProfileService {
     private final UserRepository userRepository;
     private final StudentProfileRepository studentProfileRepository;
 
+    /** Returns the student's formatted name, school, course, year level, and GWA. */
     @Transactional(readOnly = true)
     public StudentProfileSummaryResponse getMyProfileSummary(String email) {
         User user = userRepository.findByEmailIgnoreCaseAndDeleteStageNot(email, DeleteStage.HARD_DELETE)
@@ -42,6 +44,7 @@ public class StudentProfileService {
         );
     }
 
+    /** Saves required personal, address, and academic fields during student onboarding. */
     @Transactional
     public void completeProfileSetup(String email, StudentProfileSetupRequest request) {
         User user = userRepository.findByEmailIgnoreCaseAndDeleteStageNot(email, DeleteStage.HARD_DELETE)

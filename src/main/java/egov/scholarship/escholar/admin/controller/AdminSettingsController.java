@@ -25,6 +25,7 @@ import org.springframework.web.bind.annotation.RequestParam;
 import org.springframework.web.bind.annotation.RestController;
 import org.springframework.web.multipart.MultipartFile;
 
+/** Exposes profile, MFA, password, and photo endpoints for admin settings. */
 @NullMarked
 @RestController
 @RequestMapping("/api/admin/settings")
@@ -33,6 +34,7 @@ public class AdminSettingsController {
 
     private final AdminSettingsService adminSettingsService;
 
+    /** Returns the signed-in admin's profile and MFA settings. */
     @GetMapping("/profile")
     @PreAuthorize("hasRole('ADMIN')")
     public ResponseEntity<ApiResponse<AdminProfileResponse>> getProfile(Authentication authentication) {
@@ -41,6 +43,7 @@ public class AdminSettingsController {
         );
     }
 
+    /** Updates the signed-in admin's profile details. */
     @PutMapping("/profile")
     @PreAuthorize("hasRole('ADMIN')")
     public ResponseEntity<ApiResponse<AdminProfileResponse>> updateProfile(
@@ -55,6 +58,7 @@ public class AdminSettingsController {
         );
     }
 
+    /** Enables or disables MFA for the signed-in admin. */
     @PatchMapping("/mfa")
     @PreAuthorize("hasRole('ADMIN')")
     public ResponseEntity<ApiResponse<AdminProfileResponse>> updateMfaPreference(
@@ -71,6 +75,7 @@ public class AdminSettingsController {
         );
     }
 
+    /** Changes the signed-in admin's password. */
     @PatchMapping("/password")
     @PreAuthorize("hasRole('ADMIN')")
     public ResponseEntity<ApiResponse<Void>> changePassword(
@@ -81,6 +86,7 @@ public class AdminSettingsController {
         return ResponseEntity.ok(ApiResponse.ok("Password updated successfully.", null));
     }
 
+    /** Uploads a new profile photo for the signed-in admin. */
     @PostMapping(value = "/photo", consumes = MediaType.MULTIPART_FORM_DATA_VALUE)
     @PreAuthorize("hasRole('ADMIN')")
     public ResponseEntity<ApiResponse<AdminProfileResponse>> uploadPhoto(
@@ -95,6 +101,7 @@ public class AdminSettingsController {
         );
     }
 
+    /** Serves an admin's stored profile photo. */
     @GetMapping("/photo/{userId}")
     public ResponseEntity<Resource> getPhoto(@PathVariable Long userId) {
         AdminSettingsService.PhotoDownload download = adminSettingsService.loadPhoto(userId);

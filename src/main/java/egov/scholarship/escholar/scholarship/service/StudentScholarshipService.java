@@ -50,6 +50,7 @@ public class StudentScholarshipService {
     private final ScholarshipEligibilityScoringService scoringService;
     private final SavedScholarshipService savedScholarshipService;
 
+    /** Returns active published scholarships sorted by eligibility, match score, and deadline. */
     @Transactional(readOnly = true)
     public List<StudentScholarshipSummaryResponse> browseScholarships(String studentEmail) {
         User studentUser = findStudentUser(studentEmail);
@@ -85,21 +86,25 @@ public class StudentScholarshipService {
         return results;
     }
 
+    /** Lists active published scholarships bookmarked by the student. */
     @Transactional(readOnly = true)
     public List<StudentScholarshipSummaryResponse> listSavedScholarships(String studentEmail) {
         return savedScholarshipService.listSavedScholarships(studentEmail);
     }
 
+    /** Bookmarks a scholarship for the student. */
     @Transactional
     public void saveScholarship(Long scholarshipId, String studentEmail) {
         savedScholarshipService.saveScholarship(scholarshipId, studentEmail);
     }
 
+    /** Removes a scholarship from the student's bookmarks. */
     @Transactional
     public void unsaveScholarship(Long scholarshipId, String studentEmail) {
         savedScholarshipService.unsaveScholarship(scholarshipId, studentEmail);
     }
 
+    /** Returns full details, requirements, essay prompts, and match breakdown for one scholarship. */
     @Transactional(readOnly = true)
     public StudentScholarshipDetailResponse getScholarshipDetails(Long id, String studentEmail) {
         User studentUser = findStudentUser(studentEmail);
@@ -200,6 +205,7 @@ public class StudentScholarshipService {
         );
     }
 
+    /** Returns eligibility block reasons before an application is submitted. */
     public List<String> getIneligibilityReasonsForApplication(Scholarship s, StudentProfile student) {
         return scoringService.getIneligibilityReasonsForApplication(s, student);
     }

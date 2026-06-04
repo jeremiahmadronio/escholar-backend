@@ -43,6 +43,7 @@ public class GoogleOAuthService {
 
     private final RestClient restClient = RestClient.create();
 
+    /** Verifies a Google ID token and signs in or creates a student account. */
     @Transactional
     @SuppressWarnings("unchecked")
     public AuthResponse authenticateWithGoogle(GoogleAuthRequest request, HttpServletRequest httpRequest) {

@@ -23,6 +23,7 @@ import org.hibernate.annotations.CreationTimestamp;
 import java.time.LocalDate;
 import java.time.LocalDateTime;
 
+/** Stores verification documents uploaded for a scholarship provider. */
 @Entity
 @Table(
         name = "provider_documents",
@@ -40,10 +41,12 @@ public class ProviderDocument {
     @GeneratedValue(strategy = GenerationType.IDENTITY)
     private Long id;
 
+    /** Provider organization that owns this document. */
     @ManyToOne(fetch = FetchType.LAZY, optional = false)
     @JoinColumn(name = "provider_id", nullable = false)
     private ProviderProfile provider;
 
+    /** Document category such as registration certificate or permit. */
     @Enumerated(EnumType.STRING)
     @Column(name = "doc_type", nullable = false, length = 50)
     private DocType docType;
@@ -60,6 +63,7 @@ public class ProviderDocument {
     @Column(name = "file_size_bytes")
     private Long fileSizeBytes;
 
+    /** User who uploaded this document. */
     @ManyToOne(fetch = FetchType.LAZY, optional = false)
     @JoinColumn(name = "uploaded_by", nullable = false)
     private User uploadedBy;
@@ -67,9 +71,11 @@ public class ProviderDocument {
     @Column(name = "expires_at")
     private LocalDate expiresAt;
 
+    /** Timestamp set when the document is soft-deleted. */
     @Column(name = "deleted_at")
     private LocalDateTime deletedAt;
 
+    /** User who soft-deleted this document. */
     @ManyToOne(fetch = FetchType.LAZY)
     @JoinColumn(name = "deleted_by")
     private User deletedBy;

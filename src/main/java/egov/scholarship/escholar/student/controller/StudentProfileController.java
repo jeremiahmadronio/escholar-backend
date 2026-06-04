@@ -17,6 +17,7 @@ import org.springframework.web.bind.annotation.RestController;
 
 import java.util.Map;
 
+/** Exposes student profile summary and onboarding setup endpoints. */
 @RestController
 @RequestMapping("/api/student/profile")
 @RequiredArgsConstructor
@@ -24,6 +25,7 @@ public class StudentProfileController {
 
     private final StudentProfileService studentProfileService;
 
+    /** Returns the signed-in student's profile summary. */
     @GetMapping("/me")
     @PreAuthorize("hasRole('STUDENT')")
     public ResponseEntity<ApiResponse<StudentProfileSummaryResponse>> getMyProfile(
@@ -34,6 +36,7 @@ public class StudentProfileController {
         );
     }
 
+    /** Saves required student profile fields after registration. */
     @PutMapping("/setup")
     @PreAuthorize("hasRole('STUDENT')")
     public ResponseEntity<ApiResponse<Map<String, Boolean>>> completeSetup(

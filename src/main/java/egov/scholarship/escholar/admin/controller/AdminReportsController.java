@@ -16,6 +16,7 @@ import org.springframework.web.bind.annotation.RestController;
 
 import java.time.LocalDate;
 
+/** Exposes registration and application report endpoints for admins. */
 @NullMarked
 @RestController
 @RequestMapping("/api/admin/reports")
@@ -24,6 +25,7 @@ public class AdminReportsController {
 
     private final AdminReportsService adminReportsService;
 
+    /** Returns report metrics and trend series for the requested date range. */
     @GetMapping("/overview")
     @PreAuthorize("hasRole('ADMIN')")
     public ResponseEntity<ApiResponse<AdminReportsOverviewResponse>> getOverview(

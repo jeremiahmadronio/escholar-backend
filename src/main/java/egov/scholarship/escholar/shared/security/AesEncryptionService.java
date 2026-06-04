@@ -11,6 +11,7 @@ import java.nio.charset.StandardCharsets;
 import java.security.SecureRandom;
 import java.util.Base64;
 
+/** Encrypts and decrypts sensitive text values using AES-GCM. */
 @Service
 public class AesEncryptionService {
 
@@ -32,6 +33,7 @@ public class AesEncryptionService {
         this.secretKey = new SecretKeySpec(keyBytes, ALGORITHM);
     }
 
+    /** Encrypts plain text with a random IV using AES-GCM and returns Base64 output. */
     public String encrypt(String plainText) {
         if (plainText == null) {
             return null;
@@ -56,6 +58,7 @@ public class AesEncryptionService {
         }
     }
 
+    /** Decrypts a Base64 AES-GCM payload back into plain text. */
     public String decrypt(String encryptedBase64) {
         if (encryptedBase64 == null) {
             return null;

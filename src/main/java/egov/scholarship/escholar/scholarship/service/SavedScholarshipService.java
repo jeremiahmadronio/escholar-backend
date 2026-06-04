@@ -35,6 +35,7 @@ public class SavedScholarshipService {
     private final ApplicationRepository applicationRepository;
     private final ScholarshipEligibilityScoringService scoringService;
 
+    /** Returns active published scholarships bookmarked by the student. */
     @Transactional(readOnly = true)
     public List<StudentScholarshipSummaryResponse> listSavedScholarships(String studentEmail) {
         User studentUser = findStudentUser(studentEmail);
@@ -59,6 +60,7 @@ public class SavedScholarshipService {
         return scoringService.buildSummaries(savedScholarships, student, savedIds, appliedIds);
     }
 
+    /** Adds a scholarship to the student's bookmarks if not already saved. */
     @Transactional
     public void saveScholarship(Long scholarshipId, String studentEmail) {
         User studentUser = findStudentUser(studentEmail);
@@ -70,6 +72,7 @@ public class SavedScholarshipService {
         }
     }
 
+    /** Removes a scholarship from the student's bookmarks. */
     @Transactional
     public void unsaveScholarship(Long scholarshipId, String studentEmail) {
         User studentUser = findStudentUser(studentEmail);

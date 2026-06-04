@@ -30,6 +30,7 @@ public class AdminDashboardService {
     private final AuditLogRepository auditLogRepository;
     private final AdminReportsService adminReportsService;
 
+    /** Returns counts, recent accounts, and 7-day trends for the admin dashboard. */
     @Transactional(readOnly = true)
     public AdminDashboardOverviewResponse getOverview() {
         DashboardCounts counts = userRepository.getDashboardCounts(

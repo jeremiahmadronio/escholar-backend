@@ -28,6 +28,7 @@ import org.springframework.web.bind.annotation.RestController;
 
 import java.util.List;
 
+/** Exposes applicant pipeline review, scholar notice, and messaging endpoints for providers. */
 @RestController
 @RequestMapping("/api/provider/applications")
 @PreAuthorize("hasRole('PROVIDER')")
@@ -36,6 +37,7 @@ public class ProviderApplicationController {
 
     private final ProviderApplicationService providerApplicationService;
 
+    /** Returns applicant pipeline stats for the signed-in provider. */
     @GetMapping("/stats")
     public ResponseEntity<ApiResponse<ProviderApplicationStatsResponse>> getPipelineStats(
             Authentication authentication
@@ -45,6 +47,7 @@ public class ProviderApplicationController {
         );
     }
 
+    /** Lists submitted applications for the signed-in provider. */
     @GetMapping
     public ResponseEntity<ApiResponse<List<ProviderApplicationSummaryResponse>>> listPipelineApplications(
             Authentication authentication
@@ -54,6 +57,7 @@ public class ProviderApplicationController {
         );
     }
 
+    /** Returns full application and TOR verification details for provider review. */
     @GetMapping("/{applicationId}")
     public ResponseEntity<ApiResponse<ProviderApplicationDetailResponse>> getApplicationDetails(
             @PathVariable Long applicationId,
@@ -66,6 +70,7 @@ public class ProviderApplicationController {
         );
     }
 
+    /** Downloads an uploaded document attached to a student application. */
     @GetMapping("/{applicationId}/documents/{documentId}")
     public ResponseEntity<Resource> downloadApplicationDocument(
             @PathVariable Long applicationId,
@@ -86,6 +91,7 @@ public class ProviderApplicationController {
                 .body(download.resource());
     }
 
+    /** Approves or rejects a student application. */
     @PatchMapping("/{applicationId}/decision")
     public ResponseEntity<ApiResponse<ProviderApplicationSummaryResponse>> decideApplication(
             @PathVariable Long applicationId,
@@ -100,6 +106,7 @@ public class ProviderApplicationController {
         return ResponseEntity.ok(ApiResponse.ok("Application decision saved.", updated));
     }
 
+    /** Lists approved scholars across the provider's programs. */
     @GetMapping("/scholars")
     public ResponseEntity<ApiResponse<List<ProviderScholarResponse>>> listActiveScholars(
             Authentication authentication
@@ -109,6 +116,7 @@ public class ProviderApplicationController {
         );
     }
 
+    /** Sends or updates a grant coordination notice for an approved scholar. */
     @PatchMapping("/{applicationId}/scholar-notice")
     public ResponseEntity<ApiResponse<ProviderScholarResponse>> sendScholarNotice(
             @PathVariable Long applicationId,
@@ -123,6 +131,7 @@ public class ProviderApplicationController {
         return ResponseEntity.ok(ApiResponse.ok("Coordination notice sent to scholar.", updated));
     }
 
+    /** Lists grant coordination messages for an approved application. */
     @GetMapping("/{applicationId}/messages")
     public ResponseEntity<ApiResponse<List<ApplicationMessageResponse>>> listMessages(
             @PathVariable Long applicationId,
@@ -133,6 +142,7 @@ public class ProviderApplicationController {
         );
     }
 
+    /** Sends a grant coordination message to an approved scholar. */
     @PostMapping("/{applicationId}/messages")
     public ResponseEntity<ApiResponse<ApplicationMessageResponse>> sendMessage(
             @PathVariable Long applicationId,

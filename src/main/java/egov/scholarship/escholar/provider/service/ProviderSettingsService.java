@@ -23,6 +23,7 @@ import org.springframework.web.multipart.MultipartFile;
 
 import java.time.LocalDateTime;
 
+/** Manages provider organization settings, logo uploads, and password updates. */
 @Service
 @RequiredArgsConstructor
 public class ProviderSettingsService {
@@ -33,6 +34,7 @@ public class ProviderSettingsService {
     private final PasswordEncoder passwordEncoder;
     private final FileStorageService fileStorageService;
 
+    /** Returns the current provider user's account and organization settings. */
     @Transactional(readOnly = true)
     public ProviderSettingsProfileResponse getProfile(String email) {
         User user = findActiveUser(email);
@@ -40,6 +42,7 @@ public class ProviderSettingsService {
         return toResponse(user, profile);
     }
 
+    /** Updates the provider's username, representative details, and organization contact info. */
     @Transactional
     public ProviderSettingsProfileResponse updateProfile(
             String email,
@@ -58,6 +61,7 @@ public class ProviderSettingsService {
         return toResponse(user, saved);
     }
 
+    /** Verifies the current password and updates it to a new password. */
     @Transactional
     public void changePassword(String email, ChangeAdminPasswordRequest request) {
         if (!request.newPassword().equals(request.confirmPassword())) {
@@ -82,6 +86,7 @@ public class ProviderSettingsService {
         userCredentialRepository.save(credential);
     }
 
+    /** Uploads a new organization logo for the provider and deletes the previous one. */
     @Transactional
     public ProviderSettingsProfileResponse uploadLogo(String email, MultipartFile file) {
         User user = findActiveUser(email);
@@ -99,6 +104,7 @@ public class ProviderSettingsService {
         return toResponse(user, saved);
     }
 
+    /** Loads the provider's stored logo as a downloadable resource. */
     @Transactional(readOnly = true)
     public LogoDownload loadLogo(Long userId) {
         ProviderProfile profile = findProviderProfile(userId);

@@ -22,6 +22,7 @@ import org.hibernate.annotations.CreationTimestamp;
 import java.math.BigDecimal;
 import java.time.LocalDateTime;
 
+/** Stores a requirement or TOR file uploaded for a scholarship application. */
 @Entity
 @Table(
         name = "application_documents",
@@ -46,14 +47,17 @@ public class ApplicationDocument {
     @GeneratedValue(strategy = GenerationType.IDENTITY)
     private Long id;
 
+    /** Application that owns this uploaded file. */
     @ManyToOne(fetch = FetchType.LAZY, optional = false)
     @JoinColumn(name = "application_id", nullable = false)
     private Application application;
 
+    /** Scholarship requirement this file fulfills, or null for standalone TOR uploads. */
     @ManyToOne(fetch = FetchType.LAZY)
     @JoinColumn(name = "requirement_id")
     private ScholarshipRequirement requirement;
 
+    /** File category such as REQUIREMENT or TOR. */
     @Column(name = "doc_category", nullable = false, length = 30)
     private String docCategory = "REQUIREMENT";
 
@@ -69,6 +73,7 @@ public class ApplicationDocument {
     @Column(name = "file_size_bytes", nullable = false)
     private Long fileSizeBytes;
 
+    /** Outcome of text extraction and OCR on this file. */
     @Column(name = "extraction_status", nullable = false, length = 20)
     private String extractionStatus = "NOT_APPLICABLE";
 
@@ -85,9 +90,11 @@ public class ApplicationDocument {
     @CreationTimestamp
     private LocalDateTime uploadedAt;
 
+    /** Timestamp set when the document is soft-deleted. */
     @Column(name = "deleted_at")
     private LocalDateTime deletedAt;
 
+    /** User who soft-deleted this document. */
     @ManyToOne(fetch = FetchType.LAZY)
     @JoinColumn(name = "deleted_by")
     private User deletedBy;

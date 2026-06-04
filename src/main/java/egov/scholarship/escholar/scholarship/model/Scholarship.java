@@ -22,6 +22,7 @@ import java.math.BigDecimal;
 import java.time.LocalDate;
 import java.time.LocalDateTime;
 
+/** Represents a scholarship program created and managed by a provider. */
 @Entity
 @Table(
         name = "scholarships",
@@ -41,6 +42,7 @@ public class Scholarship {
     @GeneratedValue(strategy = GenerationType.IDENTITY)
     private Long id;
 
+    /** Provider organization offering this scholarship. */
     @ManyToOne(fetch = FetchType.LAZY, optional = false)
     @JoinColumn(name = "provider_id", nullable = false)
     private ProviderProfile provider;
@@ -87,6 +89,7 @@ public class Scholarship {
     @Column(name = "residency_psgc_code", length = 20)
     private String residencyPsgcCode;
 
+    /** Publication status such as DRAFT, PUBLISHED, CLOSED, or ARCHIVED. */
     @Column(nullable = false, length = 20)
     private String status = "DRAFT";
 
@@ -101,6 +104,7 @@ public class Scholarship {
     @UpdateTimestamp
     private LocalDateTime updatedAt;
 
+    /** Timestamp set when the scholarship is soft-deleted. */
     @Column(name = "deleted_at")
     private LocalDateTime deletedAt;
 }

@@ -1,5 +1,6 @@
 package egov.scholarship.escholar.admin.dto;
 
+/** Profile and MFA settings payload returned for an admin user. */
 public record AdminProfileResponse(
         Long userId,
         String email,

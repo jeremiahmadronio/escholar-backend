@@ -6,6 +6,7 @@ import org.springframework.stereotype.Repository;
 
 import java.util.List;
 
+/** Repository for managing priority sectors attached to scholarships. */
 @Repository
 public interface ScholarshipPrioritySectorRepository extends JpaRepository<ScholarshipPrioritySector, Long> {
     List<ScholarshipPrioritySector> findByScholarshipId(Long scholarshipId);

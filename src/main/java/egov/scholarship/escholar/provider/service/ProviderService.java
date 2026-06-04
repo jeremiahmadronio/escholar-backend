@@ -53,6 +53,7 @@ public class ProviderService {
     private final AsyncMailService asyncMailService;
     private final ProviderSupport providerSupport;
 
+    /** Creates a new provider account with temporary credentials and emails login details. */
     @Transactional
     public ProviderResponse createProvider(
             CreateProviderRequest request,
@@ -143,6 +144,7 @@ public class ProviderService {
         return providerSupport.toResponse(savedProfile, Collections.emptyList());
     }
 
+    /** Updates an existing provider organization's details and logs the changes. */
     @Transactional
     public ProviderResponse updateProvider(
             Long providerId,
@@ -204,6 +206,7 @@ public class ProviderService {
         return providerSupport.toResponseWithDocuments(savedProfile);
     }
 
+    /** Returns a provider's profile and active documents after checking access. */
     @Transactional(readOnly = true)
     public ProviderResponse getProvider(Long providerId, Authentication authentication) {
         ProviderProfile profile = providerSupport.findActiveProvider(providerId);
@@ -211,6 +214,7 @@ public class ProviderService {
         return providerSupport.toResponseWithDocuments(profile);
     }
 
+    /** Returns a paginated list of active providers with their documents. */
     @Transactional(readOnly = true)
     public Page<ProviderResponse> listProviders(Pageable pageable) {
         Page<ProviderProfile> page = providerProfileRepository.findAllWithUser(
@@ -236,6 +240,7 @@ public class ProviderService {
         ));
     }
 
+    /** Returns a paginated provider summary table filtered by status and search text. */
     @Transactional(readOnly = true)
     public Page<ProviderSummaryResponse> listProviderTable(
             String search,

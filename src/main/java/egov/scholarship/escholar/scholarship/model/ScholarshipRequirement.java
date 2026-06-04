@@ -16,6 +16,7 @@ import lombok.Getter;
 import lombok.NoArgsConstructor;
 import lombok.Setter;
 
+/** Defines a required document for a scholarship program. */
 @Entity
 @Table(
         name = "scholarship_requirements",
@@ -39,6 +40,7 @@ public class ScholarshipRequirement {
     @GeneratedValue(strategy = GenerationType.IDENTITY)
     private Long id;
 
+    /** Scholarship program that requires this document. */
     @ManyToOne(fetch = FetchType.LAZY, optional = false)
     @JoinColumn(name = "scholarship_id", nullable = false)
     private Scholarship scholarship;

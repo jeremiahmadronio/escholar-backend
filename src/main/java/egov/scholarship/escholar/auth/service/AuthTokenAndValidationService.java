@@ -36,6 +36,7 @@ public class AuthTokenAndValidationService {
     private final StudentProfileRepository studentProfileRepository;
     private final JwtService jwtService;
 
+    /** Generates an access token and saves a new refresh token for the user session. */
     public AuthResponse issueTokens(User user, HttpServletRequest httpRequest, boolean profileCompleted) {
         String accessToken = jwtService.generateToken(user.getEmail(), user.getRole().name());
         String rawRefreshToken = UUID.randomUUID().toString() + "." + UUID.randomUUID();
@@ -59,6 +60,7 @@ public class AuthTokenAndValidationService {
         );
     }
 
+    /** Checks if the student profile has birthdate, contact number, school, course, and year level set. */
     public boolean isStudentProfileCompleted(Long userId) {
         return studentProfileRepository.findById(userId)
                 .map(profile ->
@@ -71,6 +73,7 @@ public class AuthTokenAndValidationService {
                 .orElse(false);
     }
 
+    /** Verifies that the account is active and not deleted, archived, or locked. */
     public void validateAccountActive(User user) {
         if (user.getDeleteStage() == DeleteStage.HARD_DELETE || user.getPurgedAt() != null) {
             throw new ForbiddenException("This account has been permanently deleted.");
@@ -103,6 +106,7 @@ public class AuthTokenAndValidationService {
         }
     }
 
+    /** Hashes a string with SHA-256 and returns lowercase hex characters. */
     public String sha256Hex(String input) {
         try {
             MessageDigest digest = MessageDigest.getInstance("SHA-256");

@@ -37,6 +37,7 @@ public class AdminSettingsService {
     private final PasswordEncoder passwordEncoder;
     private final FileStorageService fileStorageService;
 
+    /** Returns the current admin user's profile and account settings. */
     @Transactional(readOnly = true)
     public AdminProfileResponse getProfile(String email) {
         User user = findActiveUser(email);
@@ -44,6 +45,7 @@ public class AdminSettingsService {
         return toResponse(user, profile);
     }
 
+    /** Updates the admin user's username, name, suffix, and contact number. */
     @Transactional
     public AdminProfileResponse updateProfile(String email, UpdateAdminProfileRequest request) {
         User user = findActiveUser(email);
@@ -76,6 +78,7 @@ public class AdminSettingsService {
         return toResponse(user, savedProfile);
     }
 
+    /** Enables or disables MFA for the admin account. */
     @Transactional
     public AdminProfileResponse updateMfaPreference(String email, boolean enabled) {
         User user = findActiveUser(email);
@@ -85,6 +88,7 @@ public class AdminSettingsService {
         return toResponse(savedUser, profile);
     }
 
+    /** Verifies the current password and updates it to a new password. */
     @Transactional
     public void changePassword(String email, ChangeAdminPasswordRequest request) {
         if (!request.newPassword().equals(request.confirmPassword())) {
@@ -109,6 +113,7 @@ public class AdminSettingsService {
         userCredentialRepository.save(credential);
     }
 
+    /** Stores a new profile photo for the admin and removes the old one. */
     @Transactional
     public AdminProfileResponse uploadPhoto(String email, MultipartFile file) {
         User user = findActiveUser(email);
@@ -131,6 +136,7 @@ public class AdminSettingsService {
         return toResponse(user, saved);
     }
 
+    /** Loads the admin's stored profile photo as a downloadable resource. */
     @Transactional(readOnly = true)
     public PhotoDownload loadPhoto(Long userId) {
         AdminProfile profile = adminProfileRepository.findById(userId)

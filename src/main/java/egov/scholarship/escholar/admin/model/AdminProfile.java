@@ -20,6 +20,7 @@ import org.hibernate.annotations.UpdateTimestamp;
 
 import java.time.LocalDateTime;
 
+/** Stores profile details for a system admin account. */
 @Entity
 @Table(name = "admin_profiles")
 @Getter
@@ -32,6 +33,7 @@ public class AdminProfile {
     @Column(name = "user_id")
     private Long userId;
 
+    /** User account linked to this admin profile. */
     @MapsId
     @OneToOne(fetch = FetchType.LAZY, optional = false)
     @JoinColumn(name = "user_id")
@@ -46,6 +48,7 @@ public class AdminProfile {
     @Column(name = "suffix", length = 20)
     private String suffix;
 
+    /** Encrypted contact phone number. */
     @Convert(converter = AesStringConverter.class)
     @Column(name = "contact_no", length = 255)
     private String contactNo;

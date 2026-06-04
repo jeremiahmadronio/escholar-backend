@@ -3,6 +3,7 @@ package egov.scholarship.escholar.auth.dto;
 import com.fasterxml.jackson.annotation.JsonInclude;
 import egov.scholarship.escholar.shared.enums.Role;
 
+/** Authentication response containing session tokens or MFA pending status. */
 @JsonInclude(JsonInclude.Include.NON_NULL)
 public record AuthResponse(
         boolean mfaRequired,

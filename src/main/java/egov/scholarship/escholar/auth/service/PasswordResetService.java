@@ -30,6 +30,7 @@ public class PasswordResetService {
     private final MfaProviderFactory mfaProviderFactory;
     private final AuthTokenAndValidationService tokenAndValidationService;
 
+    /** Sends a password reset OTP if the account is active and uses password login. */
     @Transactional
     public void requestPasswordReset(ForgotPasswordRequest request) {
         String normalizedEmail = request.email().trim().toLowerCase();
@@ -45,10 +46,12 @@ public class PasswordResetService {
         mfaProviderFactory.getDefaultProvider().sendPasswordResetCode(normalizedEmail);
     }
 
+    /** Checks whether the submitted password reset code is valid. */
     public void verifyPasswordResetCode(MfaVerifyRequest request) {
         mfaProviderFactory.getDefaultProvider().checkPasswordResetCode(request.email(), request.code());
     }
 
+    /** Consumes the reset code and saves the user's new password. */
     @Transactional
     public void resetPassword(ResetPasswordRequest request) {
         String normalizedEmail = request.email().trim().toLowerCase();

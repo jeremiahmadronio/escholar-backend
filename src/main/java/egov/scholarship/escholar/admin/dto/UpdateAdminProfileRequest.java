@@ -3,6 +3,7 @@ package egov.scholarship.escholar.admin.dto;
 import jakarta.validation.constraints.NotBlank;
 import jakarta.validation.constraints.Size;
 
+/** Request payload for updating an admin's profile details. */
 public record UpdateAdminProfileRequest(
         @NotBlank(message = "First name is required")
         @Size(max = 100, message = "First name must not exceed 100 characters")

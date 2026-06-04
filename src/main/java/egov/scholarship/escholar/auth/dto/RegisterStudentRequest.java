@@ -5,6 +5,7 @@ import jakarta.validation.constraints.NotBlank;
 import jakarta.validation.constraints.Pattern;
 import jakarta.validation.constraints.Size;
 
+/** Request payload for creating a new student account. */
 public record RegisterStudentRequest(
         @NotBlank(message = "First name is required")
         @Size(max = 100)

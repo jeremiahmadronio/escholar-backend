@@ -38,6 +38,7 @@ public class StudentAccountStatusService {
     private final StudentProfileRepository studentProfileRepository;
     private final AuditLogService auditLogService;
 
+    /** Locks or unlocks a student account and records the action in the audit log. */
     @Transactional
     public void lockStudent(
             Long studentId,
@@ -86,6 +87,7 @@ public class StudentAccountStatusService {
         );
     }
 
+    /** Moves an active student account to archived status. */
     @Transactional
     public void archiveStudent(
             Long studentId,
@@ -112,6 +114,7 @@ public class StudentAccountStatusService {
         );
     }
 
+    /** Soft-deletes a student account so it can still be restored before purge. */
     @Transactional
     public void temporaryDeleteStudent(
             Long studentId,
@@ -152,6 +155,7 @@ public class StudentAccountStatusService {
         );
     }
 
+    /** Permanently marks a student account as hard-deleted and removes OAuth links. */
     @Transactional
     public void permanentDeleteStudent(
             Long studentId,
@@ -195,6 +199,7 @@ public class StudentAccountStatusService {
         );
     }
 
+    /** Restores an archived or soft-deleted student account back to active status. */
     @Transactional
     public void restoreStudent(
             Long studentId,

@@ -17,6 +17,7 @@ import org.springframework.web.bind.annotation.RestController;
 
 import java.util.List;
 
+/** Exposes scholarship browsing, details, and bookmark endpoints for students. */
 @RestController
 @RequestMapping("/api/student/scholarships")
 @PreAuthorize("hasRole('STUDENT')")
@@ -25,6 +26,7 @@ public class StudentScholarshipController {
 
     private final StudentScholarshipService studentScholarshipService;
 
+    /** Lists active published scholarships with match scores for the student. */
     @GetMapping
     public ResponseEntity<ApiResponse<List<StudentScholarshipSummaryResponse>>> browseScholarships(
             Authentication authentication
@@ -34,6 +36,7 @@ public class StudentScholarshipController {
         );
     }
 
+    /** Lists scholarships bookmarked by the signed-in student. */
     @GetMapping("/saved")
     public ResponseEntity<ApiResponse<List<StudentScholarshipSummaryResponse>>> listSavedScholarships(
             Authentication authentication
@@ -43,6 +46,7 @@ public class StudentScholarshipController {
         );
     }
 
+    /** Returns full scholarship details and match breakdown for the student. */
     @GetMapping("/{id}")
     public ResponseEntity<ApiResponse<StudentScholarshipDetailResponse>> getScholarshipDetails(
             @PathVariable Long id,
@@ -53,6 +57,7 @@ public class StudentScholarshipController {
         );
     }
 
+    /** Bookmarks a scholarship for the signed-in student. */
     @PostMapping("/{id}/save")
     public ResponseEntity<ApiResponse<Void>> saveScholarship(
             @PathVariable Long id,
@@ -62,6 +67,7 @@ public class StudentScholarshipController {
         return ResponseEntity.ok(ApiResponse.okMessage("Scholarship saved."));
     }
 
+    /** Removes a scholarship from the signed-in student's bookmarks. */
     @DeleteMapping("/{id}/save")
     public ResponseEntity<ApiResponse<Void>> unsaveScholarship(
             @PathVariable Long id,
